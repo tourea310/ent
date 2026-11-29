@@ -1220,7 +1220,7 @@ const COMPLAINTS = {
     s:[{s:'@S', c:['consist of {sx}','have been present for {dur}']}, {s:'@S', c:['{pattern}','are {season}','are triggered by {trig}']},
        'Drainage is {color}.', 'The patient has {eps}.', {s:'In the past year, the patient has received', c:['{abx}','{ster}']},
        'Topical therapy has included {top}[, with {adh} adherence].', '#aerd', 'Prior sinus CT showed {ct}.', '#red', 'The SNOT-22 is {snot}.'],
-    assoc:[['nasal obstruction','obstruct'],['epistaxis','epistaxis'],['dental pain'],['aural fullness','aurfull'],['cough']],
+    assoc:[['nasal obstruction','obstruct'],['epistaxis','epistaxis'],['dental pain'],['aural fullness','aurfull'],['cough','cough']],
     hx:['allergy','nosesurg','tob','immuno']},
   epistaxis: {name:'Epistaxis', opening:'epistaxis', subj:'The epistaxis',
     f:[one('side','Side',SIDES), one('loc','Location',['Anterior','Posterior=posterior, draining into the throat']), when('when','Current episode began'),
@@ -1248,7 +1248,7 @@ const COMPLAINTS = {
        num('vhi','VHI-10', v=>v, {suf:'/40'})],
     s:[{s:'@S', c:['began {when}','was {onset} in onset','has been {course}']}, 'The voice is described as {qual}.', '@S was preceded by {prec}.',
        'Voice demands include {demand}.', '#ics', 'Treatments tried include {tx}.', 'The VHI-10 is {vhi}.'],
-    assoc:[['throat pain or odynophagia','throat'],['dysphagia','dysphagia'],['shortness of breath or noisy breathing','airway'],['cough'],['throat clearing'],['globus'],['otalgia','otalgia'],['a neck mass','neckmass'],['hemoptysis']],
+    assoc:[['throat pain or odynophagia','throat'],['dysphagia','dysphagia'],['shortness of breath or noisy breathing','airway'],['cough','cough'],['throat clearing','clearing'],['globus'],['otalgia','otalgia'],['a neck mass','neckmass'],['hemoptysis']],
     hx:['reflux','tob','etoh','constit','intub']},
   dysphagia: {name:'Dysphagia', opening:'dysphagia', subj:'The dysphagia',
     f:[when('when'), one('course','Course',['Stable','Progressive','Improving']), many('cons','Involves',['Solids','Liquids','Pills']),
@@ -1262,6 +1262,34 @@ const COMPLAINTS = {
        'Prior swallow evaluation includes {prior}.', 'The EAT-10 is {eat}.'],
     assoc:[['odynophagia','throat'],['voice change','dysphonia'],['otalgia','otalgia'],['a neck mass','neckmass'],['globus']],
     hx:['reflux','constit','neuro','hnca','tob','etoh']},
+  cough: {name:'Cough', opening:'cough', subj:'The cough',
+    f:[when('when'), one('dur','Duration',['Under 3 weeks=less than 3 weeks','3–8 weeks=3 to 8 weeks','Over 8 weeks=more than 8 weeks']),
+       one('type','Character',['Dry','Productive']), one('pattern','Pattern',['Constant','Intermittent','Paroxysmal']), one('course','Course',['Improving','Stable','Worsening']),
+       many('time','Occurs',['Daytime=during the day','Night=at night','Morning=in the morning','After meals','Lying down=when lying down']),
+       many('trig','Triggers',['Talking','Laughing','Eating','Cold air','Strong smells=strong smells or fumes','Exercise','Lying down'], {none:'has no identifiable trigger', oth:1}),
+       sx('lhs','Laryngeal sensation',['a tickle or itch in the throat before coughing','a sensation of something stuck in the throat','episodes of throat tightness or choking']),
+       sx('red','Red flags',['hemoptysis','fever','unintentional weight loss','dyspnea','wheezing']),
+       one('acei','ACE inhibitor',['Yes=The patient takes an ACE inhibitor.','No=The patient does not take an ACE inhibitor.']),
+       txt('cxr','Chest imaging','date, findings', {none:'There has been no chest imaging.'}),
+       many('tx','Treatments tried',[D('PPI=a PPI','(','omeprazole 20 mg twice daily for 8 weeks'), D('Intranasal steroid=an intranasal steroid','(','fluticasone'),'Antihistamines',
+          D('Inhalers','(','albuterol'),'Cough suppressants', D('Neuromodulators','(','gabapentin'),'Cough therapy=behavioral cough suppression therapy'], {none:'No treatments have been tried.', oth:1}), resp(),
+       num('csi','CSI', v=>v, {suf:'/40'})],
+    s:[{s:'@S', c:['began {when}','has been present for {dur}','is {type,pattern}','has been {course}']}, {s:'@S', c:['occurs {time}','is triggered by {trig}']},
+       '#lhs', '#red', '#acei', 'Chest imaging showed {cxr}.', 'Treatments tried include {tx}[, with {resp}].', 'The Cough Severity Index is {csi}.'],
+    assoc:[['throat clearing','clearing'],['postnasal drip'],['nasal congestion','obstruct'],['voice change','dysphonia'],['dysphagia','dysphagia'],['globus'],['shortness of breath or noisy breathing','airway']],
+    hx:['reflux','allergy','tob']},
+  clearing: {name:'Throat clearing', opening:'throat clearing', subj:'The throat clearing',
+    f:[when('when'), one('freq','Frequency',['Near-constant=near-constantly','Hourly=several times an hour','Daily=several times a day']), one('course','Course',['Improving','Stable','Worsening']),
+       many('sens','Prompted by',['Mucus=mucus in the throat','Tickle=a tickle','Lump=a lump in the throat','Dryness']),
+       many('worse','Worse',['Morning=in the morning','After meals','Lying down=when lying down','Talking=with talking']),
+       sx('sx','Symptoms',['postnasal drainage','excess throat mucus']),
+       many('tx','Treatments tried',[D('PPI=a PPI','(','omeprazole 20 mg daily for 8 weeks'), D('Intranasal steroid=an intranasal steroid','(','fluticasone'),'Antihistamines','Saline irrigation',
+          D('Mucolytics','(','guaifenesin'),'Voice therapy'], {none:'No treatments have been tried.', oth:1}), resp(),
+       num('rsi','RSI', v=>v, {suf:'/45'})],
+    s:[{s:'@S', c:['began {when}','occurs {freq}','has been {course}']}, {s:'@S', c:['is prompted by a sensation of {sens}','is worse {worse}']}, '#sx',
+       'Treatments tried include {tx}[, with {resp}].', 'The Reflux Symptom Index is {rsi}.'],
+    assoc:[['cough','cough'],['voice change','dysphonia'],['dysphagia','dysphagia'],['globus'],['nasal congestion','obstruct'],['sinonasal symptoms','crs']],
+    hx:['reflux','allergy','tob','etoh']},
   throat: {name:'Throat pain / odynophagia', opening:'throat pain', subj:'The throat pain',
     f:[when('when'), one('side','Side',[...SIDES,'Midline']), scale('sev'),
        one('tol','Tolerating',['Solids and liquids=both solids and liquids','Liquids only','Minimal intake=minimal oral intake']),
@@ -1272,7 +1300,7 @@ const COMPLAINTS = {
        many('tx','Treatment',[D('Antibiotics','(','amoxicillin for 10 days'),'Steroids','Analgesics'], {none:'@S has not been treated.', oth:1}), resp()],
     s:[{s:'@S', c:['began {when}','is {side}','is rated {sev}']}, 'The patient is tolerating {tol}.', '#red', '#sick',
        'The patient has had {eps} in the past year[, {strep}].', '@S has been treated with {tx}[, with {resp}].'],
-    assoc:[['otalgia','otalgia'],['neck swelling','neckmass'],['dysphagia','dysphagia'],['voice change','dysphonia'],['cough'],['oral ulcers','oral']],
+    assoc:[['otalgia','otalgia'],['neck swelling','neckmass'],['dysphagia','dysphagia'],['voice change','dysphonia'],['cough','cough'],['oral ulcers','oral']],
     hx:['constit','tob','etoh','immuno']},
   airway: {name:'Airway symptoms', opening:'airway symptoms', subj:'Airway symptoms', pl:1,
     f:[many('type','Symptoms',['Noisy breathing','Stridor','Shortness of breath']), when('when'), one('acuity','Acuity',['Acute','Chronic']), one('course','Course',['Progressive','Stable','Improving']),
@@ -1285,7 +1313,7 @@ const COMPLAINTS = {
        many('work','Prior workup',[D('PFTs','(','flattened inspiratory loop'), D('CT neck / chest=CT of the neck or chest','(','date, findings'), D('Laryngoscopy','(','date, findings'), D('Bronchoscopy','(','date, findings')], {none:'There has been no prior workup.'})],
     s:[{s:'@S', c:['consist of {type}','began {when}','have been {acuity,course}']}, 'Noisy breathing is {phase}.', 'Exercise tolerance is {ex}.',
        'Symptoms are {supine} when supine or at night.', '#lung', 'Autoimmune history is notable for {auto}.', 'Prior workup includes {work}.'],
-    assoc:[['voice change','dysphonia'],['dysphagia','dysphagia'],['cough'],['hemoptysis'],['snoring','osa']],
+    assoc:[['voice change','dysphonia'],['dysphagia','dysphagia'],['cough','cough'],['hemoptysis'],['snoring','osa']],
     hx:['intub','reflux','tob']},
 
   // ---------------- Head & neck ----------------
@@ -1390,6 +1418,8 @@ const ABBR = {
   epistaxis:  {f:['side','freq','dur','vol'], s:[{s:'@S', c:['is {side}']}, {s:'Episodes', c:['occur {freq}','last {dur}','are {vol}']}]},
   dysphonia:  {f:['when','onset','course','qual'], s:[{s:'@S', c:['began {when}','was {onset} in onset','has been {course}']}, 'The voice is described as {qual}.']},
   dysphagia:  {f:['when','course','cons','level'], s:[{s:'@S', c:['began {when}','has been {course}','involves {cons}']}, 'Food sticks at the level of {level}.']},
+  cough:      {f:['when','dur','type','trig'], s:[{s:'@S', c:['began {when}','has been present for {dur}','is {type}','is triggered by {trig}']}]},
+  clearing:   {f:['when','freq','sens'], s:[{s:'@S', c:['began {when}','occurs {freq}','is prompted by a sensation of {sens}']}]},
   throat:     {f:['when','side','sev'], s:[{s:'@S', c:['began {when}','is {side}','is rated {sev}']}]},
   airway:     {f:['type','when','course'], s:[{s:'@S', c:['consist of {type}','began {when}','have been {course}']}]},
   oral:       {f:['side','site','when','pain'], s:[{s:'@S', c:['is located on the [{side} ]{site}','was first noticed {when}','is {pain}']}]},
@@ -1464,6 +1494,11 @@ const FACTS = {
     f:['dysphagia beginning {when}', '{course} dysphagia', 'food sticking at the level of {level}',
        g=>pick(g, 'diet', {soft:'need for a soft diet', pureed:'need for a pureed diet', 'thickened-liquids':'need for thickened liquids', 'tube-feeds':'dependence on tube feeds'}),
        g=>pick(g, 'pna', {none:N('prior pneumonia'), prior:'prior pneumonia'}), {t:'prior {prior}', neg:'prior swallow evaluation'}, 'an EAT-10 of {eat}']},
+  cough: {pres:[g=>`${pick(g, 'dur', {'under-3-weeks':'acute ', '3-8-weeks':'subacute ', 'over-8-weeks':'chronic '}) || ''}${g.t('type') ? g.t('type')+' ' : ''}cough`],
+    f:['cough beginning {when}', 'cough present for {dur}', '{pattern} cough', '{course} cough', 'cough occurring {time}', {t:'cough triggered by {trig}', neg:'identifiable cough triggers'},
+       g=>pick(g, 'acei', {yes:'ACE inhibitor use', no:N('ACE inhibitor use')}), {t:'chest imaging showing {cxr}', neg:'prior chest imaging'}, '{resp} with {tx}', 'a Cough Severity Index of {csi}']},
+  clearing: {pres:['throat clearing'],
+    f:['throat clearing beginning {when}', 'throat clearing occurring {freq}', '{course} throat clearing', 'a sensation of {sens}', 'throat clearing worse {worse}', '{resp} with {tx}', 'a Reflux Symptom Index of {rsi}']},
   throat: {pres:['[{side} ]throat pain'],
     f:['throat pain beginning {when}', 'throat pain rated {sev}',
        g=>pick(g, 'tol', {'solids-and-liquids':N('difficulty tolerating oral intake'), 'liquids-only':'tolerance of liquids only', 'minimal-intake':'minimal oral intake'}),
@@ -1531,7 +1566,7 @@ const CLUSTERS = [
 const GROUPS = [
   ['Otology / neurotology', ['hl','tinnitus','aurfull','autophony','otalgia','otorrhea','vertigo','facial']],
   ['Rhinology',             ['obstruct','crs','epistaxis']],
-  ['Laryngology / pharynx', ['dysphonia','dysphagia','throat','airway']],
+  ['Laryngology / pharynx', ['dysphonia','cough','clearing','dysphagia','throat','airway']],
   ['Head & neck',           ['oral','neckmass','thyroid','salivary','skinlesion']],
   ['Sleep',                 ['osa']],
 ];
@@ -2552,6 +2587,8 @@ const COMPLAINTS = [
   {id:'crs', name:'Sinonasal inflammation', items:['face_sinus','face_tmj','face_allergic','eye_insp','nose_ext','nose_septum','nose_turb','nose_muc','nose_dc','ne_method','ne_mm','ne_polyp','ne_ser','ne_olf','nph_endo','oral_dent','op_ppw']},
   {id:'epistaxis', name:'Epistaxis', items:['cv_perf','nose_ext','nose_septum','nose_muc','nose_dc','ne_method','ne_mm','ne_post','nph_endo','op_blood','op_ppw','skin_hn']},
   {id:'dysphonia', name:'Dysphonia', items:['lx_voice','lx_res','lx_method','lx_bot','lx_epi','lx_pyr','lx_postcric','lx_supra','lx_tvf','lx_mob','lx_closure','lx_wave','lx_subg','neck_lx','thy','neck']},
+  {id:'cough', name:'Cough', items:['nose_turb','nose_muc','nose_dc','ne_mm','nph_endo','op_ppw','lx_voice','lx_method','lx_bot','lx_epi','lx_pyr','lx_postcric','lx_supra','lx_tvf','lx_mob','lx_closure','lx_subg','neck']},
+  {id:'clearing', name:'Throat clearing', items:['nose_turb','nose_muc','nose_dc','ne_mm','nph_endo','op_ppw','lx_voice','lx_method','lx_bot','lx_epi','lx_pyr','lx_postcric','lx_tvf','lx_mob']},
   {id:'dysphagia', name:'Dysphagia', items:['gen_secr','lx_voice','lx_res','oral_muc','op_tonsil','op_ppw','lx_method','lx_bot','lx_epi','lx_pyr','lx_postcric','lx_mob','lx_closure','neck','neck_lx','thy']},
   {id:'throat', name:'Throat pain / odynophagia', items:['gen_secr','lx_voice','lx_res','oral_open','oral_muc','op_tonsil','op_pt','op_uvula','op_ppw','lx_method','lx_epi','neck']},
   {id:'neckmass', name:'Neck mass', items:['neck','thy','neck_smg','face_parotid','skin_hn','ear_tm','oral_muc','oral_bimanual','op_tonsil','op_bot','nph_endo','lx_method','lx_bot','lx_pyr','lx_tvf','lx_mob']},
@@ -2569,7 +2606,7 @@ const COMPLAINTS = [
 const COMPLAINT_GROUPS = [
   ['Otology / neurotology', ['oto','facial']],
   ['Rhinology',             ['obstruct','crs','epistaxis']],
-  ['Laryngology / pharynx', ['dysphonia','dysphagia','throat','airway']],
+  ['Laryngology / pharynx', ['dysphonia','cough','clearing','dysphagia','throat','airway']],
   ['Head & neck',           ['oral','neckmass','thyroid','salivary','skinlesion']],
   ['Sleep',                 ['osa']],
 ];
@@ -4925,7 +4962,13 @@ const RBA = {
   "EXBX": "We discussed the risks, benefits, and alternatives of {p}. Under general or local anesthesia, the mass or lymph node is removed through an incision in the neck for pathologic evaluation, including flow cytometry when lymphoma is suspected. The anticipated benefit is a definitive diagnosis to guide further treatment. Risks include bleeding, hematoma, seroma, infection, a visible scar, numbness of the surrounding skin, and injury to nearby nerves, including the spinal accessory nerve with shoulder weakness or the marginal mandibular nerve with lower lip weakness, depending on location, as well as the risks of anesthesia; if the mass proves to be metastatic carcinoma, an open biopsy can affect subsequent treatment planning. Alternatives include fine-needle aspiration or core needle biopsy, observation with repeat examination and imaging, and, when a primary malignancy of the upper aerodigestive tract is suspected, panendoscopy.",
   "PANENDO": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the pharynx, larynx, and esophagus are examined through the mouth with rigid and flexible endoscopes, and biopsies are taken of any suspicious areas, often including the tonsils and base of tongue when evaluating for an unknown primary. The anticipated benefits include a tissue diagnosis, mapping of the extent of disease, and evaluation for a synchronous second primary tumor. Risks include injury to the teeth, lips, gums, or tongue; sore throat; bleeding; airway edema; temporary numbness of the tongue or altered taste; and, rarely, perforation of the pharynx or esophagus, as well as the risks of anesthesia. Alternatives include office biopsy when a lesion is accessible, image-guided needle biopsy, and observation.",
   "LOBECT": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the involved half of the thyroid gland is removed through a small incision in the lower neck. The anticipated benefits include a definitive diagnosis and treatment of the nodule and relief of compressive symptoms when present. Risks include bleeding, including a neck hematoma that can compress the airway and require urgent return to the operating room; infection; a visible scar; injury to the recurrent laryngeal nerve with hoarseness, which is usually temporary but can be permanent; injury to the superior laryngeal nerve with vocal fatigue or loss of vocal range; and the possible need for thyroid hormone replacement or completion thyroidectomy depending on the final pathology, as well as the risks of anesthesia. Alternatives include surveillance with periodic ultrasound, repeat fine-needle aspiration or molecular testing of an indeterminate aspirate, and, for benign nodules, radiofrequency ablation.",
-  "TOTAL_THY": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the entire thyroid gland is removed through a small incision in the lower neck. The anticipated benefits include definitive treatment of the nodular disease or malignancy and relief of compressive symptoms, and lifelong thyroid hormone replacement is required afterward. Risks include bleeding, including a neck hematoma that can compress the airway and require urgent return to the operating room; infection; a visible scar; hypocalcemia from injury to the parathyroid glands, which is usually temporary but can be permanent and require calcium and vitamin D supplementation; injury to the recurrent laryngeal nerves with hoarseness, which is usually temporary but can be permanent, and, if both nerves are affected, airway compromise that may require a tracheostomy; and injury to the superior laryngeal nerve with vocal fatigue or loss of vocal range, as well as the risks of anesthesia. Alternatives include thyroid lobectomy when appropriate, surveillance, and, for benign disease, radioactive iodine or radiofrequency ablation."
+  "TOTAL_THY": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the entire thyroid gland is removed through a small incision in the lower neck. The anticipated benefits include definitive treatment of the nodular disease or malignancy and relief of compressive symptoms, and lifelong thyroid hormone replacement is required afterward. Risks include bleeding, including a neck hematoma that can compress the airway and require urgent return to the operating room; infection; a visible scar; hypocalcemia from injury to the parathyroid glands, which is usually temporary but can be permanent and require calcium and vitamin D supplementation; injury to the recurrent laryngeal nerves with hoarseness, which is usually temporary but can be permanent, and, if both nerves are affected, airway compromise that may require a tracheostomy; and injury to the superior laryngeal nerve with vocal fatigue or loss of vocal range, as well as the risks of anesthesia. Alternatives include thyroid lobectomy when appropriate, surveillance, and, for benign disease, radioactive iodine or radiofrequency ablation.",
+  "IT_GENT": "We discussed the risks, benefits, and alternatives of {p}. Gentamicin is injected through the tympanic membrane into the middle ear in the office, from which it is absorbed into the inner ear and selectively reduces the vestibular function of the affected ear; more than one injection may be needed. The anticipated benefit is control of vertigo attacks, which is achieved in most patients. Risks include hearing loss in the treated ear, which occurs in a minority of patients and can be permanent; temporary imbalance while the brain compensates for the reduced vestibular function; persistent tympanic membrane perforation; and recurrence of vertigo requiring additional treatment. Alternatives include continued medical management, intratympanic corticosteroid injections, endolymphatic sac surgery, and, for ears without useful hearing, labyrinthectomy.",
+  "ELS": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the mastoid is opened through a postauricular incision and the endolymphatic sac is decompressed, with or without placement of a shunt, preserving hearing and vestibular function. The anticipated benefit is a reduction in the frequency and severity of vertigo attacks, which occurs in the majority of patients, although the effect is variable and may not be durable. Risks include persistent or recurrent vertigo, hearing loss, tinnitus, cerebrospinal fluid leak, infection, bleeding, and, rarely, facial nerve injury, as well as the risks of anesthesia. Alternatives include continued medical management, intratympanic corticosteroid or gentamicin injections, and, for refractory disease, vestibular nerve section or labyrinthectomy.",
+  "LABY": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the vestibular end organs are removed through the mastoid, which eliminates all remaining hearing and vestibular function in that ear. The anticipated benefit is definitive control of vertigo attacks arising from that ear, which is achieved in nearly all patients. Risks include complete and permanent hearing loss in the operated ear, which is why the procedure is reserved for ears without useful hearing; prolonged imbalance during central compensation, which is aided by vestibular rehabilitation; tinnitus; cerebrospinal fluid leak; infection; bleeding; and, rarely, facial nerve injury, as well as the risks of anesthesia. Alternatives include continued medical management, intratympanic gentamicin, endolymphatic sac surgery, and, when hearing is to be preserved, vestibular nerve section; a cochlear implant can be placed at the same time or later for hearing rehabilitation.",
+  "VNS": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the vestibular nerve is divided through a craniotomy, by a retrosigmoid or middle cranial fossa approach, which removes vestibular input from the affected ear while preserving hearing. The anticipated benefit is control of vertigo attacks in the large majority of patients. Risks include hearing loss in the operated ear, facial nerve weakness, cerebrospinal fluid leak, meningitis, headache, imbalance during central compensation, and the risks of intracranial surgery and anesthesia. Alternatives include continued medical management, intratympanic gentamicin, endolymphatic sac surgery, and, for ears without useful hearing, labyrinthectomy.",
+  "SCD": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the dehiscent superior semicircular canal is plugged, resurfaced, or both, through a middle cranial fossa craniotomy or a transmastoid approach, to close the third window. The anticipated benefits include relief of sound- and pressure-induced vertigo, autophony, and hearing of internal body sounds, which improve in most patients. Risks include sensorineural hearing loss, which is usually mild but can rarely be profound; temporary imbalance; tinnitus; cerebrospinal fluid leak; infection; bleeding; and, with the middle fossa approach, the risks of craniotomy, including headache, seizure, and, rarely, intracranial hemorrhage, as well as the risks of anesthesia. Alternatives include observation with avoidance of triggers and round window reinforcement.",
+  "RWR": "We discussed the risks, benefits, and alternatives of {p}. Through the ear canal, under local or general anesthesia, the round window membrane is reinforced with tissue such as fascia or cartilage to reduce the abnormal transmission of sound and pressure created by the third window. The anticipated benefit is improvement in sound- and pressure-induced symptoms, which is less predictable than with canal plugging or resurfacing, with a shorter recovery and no craniotomy. Risks include persistent or recurrent symptoms, conductive or sensorineural hearing loss, dizziness, tinnitus, tympanic membrane perforation, and altered taste, as well as the risks of anesthesia. Alternatives include observation with avoidance of triggers and formal repair through a middle cranial fossa or transmastoid approach."
   };
 const RBA_GENERIC = 'We discussed the risks, benefits, and alternatives of {p}. The anticipated benefits include ***. Risks include ***, as well as the risks of anesthesia. Alternatives include ***.';
 
@@ -4972,6 +5015,14 @@ const WARM = P('Warm compresses=warm compresses and gland massage');
 const HYDR = P('Hydration=oral hydration');
 const ABX_SIAL = P('Antibiotic=amoxicillin-clavulanate','875 mg twice daily for 10 days');
 const ABX_NECK = P('Antibiotic trial=antibiotic trial','', 'only with signs of infection, e.g. amoxicillin-clavulanate for 2 weeks');
+const HCTZ = P('Diuretic=hydrochlorothiazide-triamterene','37.5/25 mg daily');
+const DIAZ = P('Diazepam=diazepam','2 mg as needed for severe vertigo attacks, short term only');
+const ONDAN = P('Antiemetic=ondansetron','4 mg every 8 hours as needed for nausea');
+const PRED_VN = P('Oral steroids=prednisone','', 'e.g. 60 mg daily for 5 days, then taper');
+const ABX_LAB = P('Antibiotic=antibiotic','', 'only for a bacterial source, e.g. otitis media');
+const GABA = P('Gabapentin=gabapentin','', 'e.g. 100 mg three times daily, titrating to 300 mg three times daily');
+const AMITRIP = P('Amitriptyline=amitriptyline','10 mg nightly');
+const GUAI = P('Guaifenesin=guaifenesin','600 mg twice daily');
 // Imaging & testing
 const AUDIO = P('Audiogram=comprehensive audiogram');
 const AUDIO_RPT = P('Repeat audiogram=repeat audiogram','', 'e.g. in 1 to 2 weeks');
@@ -5003,6 +5054,13 @@ const FEES = P('FEES=FEES');
 const TNE = P('TNE=transnasal esophagoscopy');
 const CBC = P('CBC and coags=CBC and coagulation studies');
 const STREP = P('Strep test=rapid strep test');
+const ECOG = P('ECochG=electrocochleography');
+const VEMP = P('VEMP=cervical and ocular VEMP testing');
+const CT_TB_SCD = P('CT temporal bones=CT of the temporal bones without contrast','', 'e.g. with Pöschl and Stenvers reformats');
+const MRI_BRAIN = P('MRI brain=MRI of the brain and internal auditory canals with and without contrast','', 'e.g. if central signs or an atypical course');
+const CXR = P('Chest X-ray=chest radiograph');
+const PFT = P('PFTs=pulmonary function testing','', 'e.g. spirometry with bronchodilator response');
+const PH = P('pH-impedance=pH-impedance testing');
 // Office procedures & therapies
 const IMMUNO = P('Immunotherapy=allergen immunotherapy','', 'e.g. subcutaneous or sublingual');
 const EPLEY = P('Repositioning=canalith repositioning','', 'e.g. performed today');
@@ -5017,6 +5075,8 @@ const AURAL = P('Aural toilet=aural toilet','', 'e.g. performed today');
 const WICK = P('Ear wick=ear wick placement');
 const PATCH = P('Paper patch=paper patch myringoplasty','', 'e.g. performed today');
 const CER_REM = P('Cerumen removal=cerumen removal','', 'e.g. performed today; repeat every 6 to 12 months');
+const SLN_BLOCK = P('SLN block=superior laryngeal nerve block','', 'e.g. performed today');
+const IT_GENT = SX('Intratympanic gentamicin=intratympanic gentamicin injection', 'IT_GENT', {lat:true});   // office procedure, with R/B/A
 // Surgery
 const ESS = SX('Sinus surgery=endoscopic sinus surgery', 'ESS', {lat:true});
 const BSD = SX('Balloon sinus dilation=balloon sinus dilation', 'BSD', {lat:true});
@@ -5048,6 +5108,11 @@ const EXBX = SX('Excisional biopsy=excisional biopsy of the % neck mass', 'EXBX'
 const PANENDO = SX('Panendoscopy=panendoscopy with biopsy', 'PANENDO', {rn:'direct laryngoscopy, pharyngoscopy, and esophagoscopy with biopsy (panendoscopy)'});
 const LOBECT = SX('Thyroid lobectomy=thyroid lobectomy', 'LOBECT', {lat:true});
 const TOTAL_THY = SX('Total thyroidectomy=total thyroidectomy', 'TOTAL_THY');
+const ELS = SX('Endolymphatic sac surgery=endolymphatic sac decompression', 'ELS', {lat:true});
+const LABY = SX('Labyrinthectomy=labyrinthectomy', 'LABY', {lat:true});
+const VNS = SX('Vestibular nerve section=vestibular nerve section', 'VNS', {lat:true});
+const SCD = SX('Canal dehiscence repair=superior semicircular canal dehiscence repair', 'SCD', {lat:true});
+const RWR = SX('Round window reinforcement=round window reinforcement', 'RWR', {lat:true});
 // Counseling
 const ENV = P('Allergen avoidance=allergen avoidance and environmental controls');
 const TRIG = P('Trigger avoidance=avoidance of irritant triggers');
@@ -5084,6 +5149,16 @@ const RETURN = P('Return precautions=return precautions','', 'e.g. fever, worsen
 const GARGLE = P('Salt-water gargles=salt-water gargles');
 const ORAL_HYG = P('Oral hygiene=oral hygiene');
 const DRYMED = P('Drying medications=review of drying medications');
+const LOW_SALT = P('Low-salt diet=dietary sodium restriction','', 'e.g. 1,500 to 2,000 mg daily');
+const CAFF = P('Limit caffeine and alcohol=limiting caffeine and alcohol');
+const DIARY = P('Vertigo diary=a vertigo diary');
+const DRIVE = P('Driving safety=driving safety during vertigo');
+const MOBIL = P('Early mobilization=early mobilization, limiting vestibular suppressants to a few days');
+const STROKE_RET = P('Neurologic return precautions=return precautions for new neurologic symptoms','', 'e.g. weakness, slurred speech, double vision');
+const AVOID_TRIG = P('Avoid triggers=avoiding loud noise and straining when they provoke symptoms');
+const CSUP = P('Cough suppression=cough suppression strategies','', 'e.g. hard swallow, sips of water, nasal breathing');
+const CLEAR_ALT = P('Clearing alternatives=alternatives to throat clearing','', 'e.g. hard swallow, sips of water');
+const ACEI = P('ACE inhibitor review=review of ACE inhibitor therapy with the prescribing physician');
 // Referrals
 const R_ALLERGY = P('Allergy=allergy referral');
 const R_AUD = P('Audiology=audiology referral for hearing aid evaluation');
@@ -5100,6 +5175,8 @@ const R_HEME = P('Hematology=hematology referral');
 const R_PULM = P('Pulmonology=pulmonology referral');
 const R_BH = P('Behavioral health=behavioral health referral','', 'e.g. CBT for tinnitus');
 const R_RHEUM = P('Rheumatology=rheumatology referral');
+const R_SLP_C = P('Cough therapy=speech-language pathology referral for behavioral cough suppression therapy');
+const R_SLP_CL = P('Behavioral therapy=speech-language pathology referral for behavioral throat clearing therapy');
 
 // [key, heading, noun for "+ add a …"]
 const PLAN_GROUPS = [['meds','Medications','medication'],['tests','Imaging & testing','test'],['ther','Office procedures & therapies','procedure'],
@@ -5107,7 +5184,7 @@ const PLAN_GROUPS = [['meds','Medications','medication'],['tests','Imaging & tes
 const FOLLOWUP = [['2 weeks','in 2 weeks'],['4–6 weeks','in 4 to 6 weeks'],['3 months','in 3 months'],['6 months','in 6 months'],['1 year','in 1 year'],['As needed','as needed']];
 
 /* =====================================================================
-   DIAGNOSIS BANK — 25 common office ENT diagnoses
+   DIAGNOSIS BANK — common office ENT diagnoses
    lat: true (right / left / bilateral) or a custom side list; sidePost puts the side after the name ("impacted cerumen in the
    right ear"); sideIn puts it inside a cause ("due to a right vocal fold polyp", where % stands for the side).
    f: type fields. Each option T(chip label, wording, ICD-10) words the diagnosis — {pre:'obstructive'} before the name,
@@ -5169,9 +5246,29 @@ const DXB = {
   bppv: {grp:'Otology', name:'Benign paroxysmal positional vertigo', lat:true, code:'H81.1#',
          f:[{key:'type', label:'Canal', opts:[T('Posterior', {pre:'posterior canal'}), T('Horizontal', {pre:'horizontal canal'}), T('Anterior', {pre:'anterior canal'})]}],
          drivers:['headtrauma']},
+  meniere:{grp:'Otology', name:"Ménière's disease", lat:true, code:'H81.0#',
+         drivers:['vmig']},
+  sscd: {grp:'Otology', name:'Third window syndrome', lat:true, code:'H83.8X#',
+         f:[{key:'type', label:'Cause', opts:[T('Superior canal dehiscence', {post:'due to superior semicircular canal dehiscence'}),
+            T('Posterior canal dehiscence', {post:'due to posterior semicircular canal dehiscence'}), T('Other', {})]}],
+         drivers:['headtrauma']},
+  neuritis:{grp:'Otology', name:'Vestibular neuritis', lat:true, code:'H81.2#',
+         drivers:['uri']},
+  labyr:{grp:'Otology', name:'Labyrinthitis', lat:true, code:'H83.0#',
+         f:[{key:'type', label:'Type', opts:[T('Viral', {pre:'viral'}), T('Serous', {pre:'serous'}), T('Suppurative', {pre:'suppurative'})]}],
+         drivers:['uri','ome','perf']},
   // Laryngology & pharynx
   lpr:  {grp:'Laryngology & pharynx', name:'Laryngopharyngeal reflux', code:'K21.9',
          drivers:['obesity','tob','etoh']},
+  cough:{grp:'Laryngology & pharynx', name:'Cough', code:'R05.9',
+         f:[{key:'cause', label:'Cause', opts:[T('Laryngeal hypersensitivity', {post:'due to laryngeal hypersensitivity'}), T('Upper airway cough syndrome', {post:'due to upper airway cough syndrome'}),
+            T('Reflux-related', {post:'related to laryngopharyngeal reflux'}), T('ACE inhibitor', {post:'due to ACE inhibitor therapy'}), T('Post-viral', {pre:'post-viral'})]},
+            {key:'dur', label:'Duration', opts:[T('Chronic', {pre:'chronic'}, 'R05.3'), T('Subacute', {pre:'subacute'}, 'R05.2'), T('Acute', {pre:'acute'}, 'R05.1')]}],
+         drivers:['lpr','pnd','ar','nar','crs','asthma','acei','uri','tob']},
+  clearing:{grp:'Laryngology & pharynx', name:'Chronic throat clearing', code:'R09.89',
+         f:[{key:'cause', label:'Cause', opts:[T('Laryngeal hypersensitivity', {post:'due to laryngeal hypersensitivity'}), T('Postnasal drip', {post:'due to postnasal drip'}, 'R09.82'),
+            T('Reflux-related', {post:'related to laryngopharyngeal reflux'}), T('Habitual', {n:'habitual throat clearing'})]}],
+         drivers:['lpr','pnd','ar','nar','crs','tob']},
   dysphonia:{grp:'Laryngology & pharynx', name:'Dysphonia', lat:true, sideIn:true, code:'R49.0',
          f:[{key:'cause', label:'Cause', opts:[T('Muscle tension', {n:'muscle tension dysphonia'}, 'R49.8'), T('Vocal fold nodules', {post:'due to %vocal fold nodules'}, 'J38.2'),
             T('Vocal fold polyp', {post:'due to a %vocal fold polyp'}, 'J38.1'), T('Vocal fold paralysis', {post:'due to %vocal fold paralysis'}, {R:'J38.01', L:'J38.01', B:'J38.02'}),
@@ -5219,6 +5316,8 @@ const EXTRA = {
   sialolith:{name:'Sialolithiasis', code:'K11.5'},          sjogren:{name:'Sjögren syndrome', code:'M35.00'},
   dehyd:{name:'Dehydration'},                               anticholin:{name:'Anticholinergic medications'},
   hashimoto:{name:'Hashimoto thyroiditis', code:'E06.3'},   retro:{name:'Retrognathia'},
+  acei:{name:'ACE inhibitor use', code:'T46.4X5A'},        pnd:{name:'Postnasal drip', code:'R09.82'},
+  vmig:{name:'Vestibular migraine'},
 };
 const DX_GROUPS = ['Rhinology','Otology','Laryngology & pharynx','Sleep','Head & neck'];
 /* =====================================================================
@@ -5250,6 +5349,12 @@ const PLANS = {
   neckmass: {meds:[ABX_NECK], tests:[LARYNGO,CT_NECK,US_NECK,FNA], surg:[EXBX,PANENDO], couns:[RETURN,SMOKE]},
   thyroid:  {tests:[TSH,US_THY,FNA,MOLEC,US_SURV], surg:[LOBECT,TOTAL_THY], ref:[R_ENDO]},
   sial:     {meds:[SIALOG,WARM,HYDR,ABX_SIAL], tests:[US_NECK,CT_NECK], surg:[SIALENDO,GLAND_EX], couns:[ORAL_HYG,DRYMED], ref:[R_RHEUM]},
+  meniere:  {meds:[HCTZ,ITS,MECLI,DIAZ,ONDAN], tests:[AUDIO,ECOG,VEMP,VNG,MRI_IAC], ther:[IT_GENT], surg:[ELS,LABY,VNS], couns:[LOW_SALT,CAFF,DIARY,DRIVE,FALLS], ref:[R_VPT,R_AUD]},
+  sscd:     {tests:[AUDIO,VEMP,CT_TB_SCD,ECOG], surg:[SCD,RWR], couns:[AVOID_TRIG,HP], ref:[R_VPT]},
+  neuritis: {meds:[PRED_VN,MECLI,ONDAN], tests:[VNG,AUDIO,MRI_BRAIN], couns:[MOBIL,FALLS,DRIVE,STROKE_RET], ref:[R_VPT]},
+  labyr:    {meds:[PRED_VN,ITS,MECLI,ONDAN,ABX_LAB], tests:[AUDIO,AUDIO_RPT,VNG,MRI_BRAIN,CT_TB], couns:[MOBIL,FALLS,DRIVE,STROKE_RET], ref:[R_VPT,R_AUD]},
+  cough:    {meds:[OMEP,ALGIN,FLUT,IPRA,AZE,GABA,AMITRIP], tests:[LARYNGO,STROBE,CXR,PFT,PH,CT_SINUS,ALLERGY_T], ther:[SLN_BLOCK], couns:[CSUP,ACEI,REFLUX,SMOKE,VHYG], ref:[R_SLP_C,R_PULM,R_GI,R_ALLERGY]},
+  clearing: {meds:[OMEP,ALGIN,FLUT,IPRA,SALINE,GUAI], tests:[LARYNGO,STROBE,ALLERGY_T,CT_SINUS], couns:[CLEAR_ALT,VHYG,REFLUX], ref:[R_SLP_CL,R_GI,R_ALLERGY]},
 };
 
 /* =====================================================================
@@ -5418,6 +5523,21 @@ const INSTR = {
   "title": "Salivary Gland Swelling (Sialadenitis)",
   "short": "salivary gland swelling",
   "text": "Sialadenitis is swelling and inflammation of a salivary gland, most often the gland in front of the ear (parotid) or the gland under the jaw (submandibular). It usually happens when saliva does not flow well, because of dehydration, a stone, or a narrowed duct. The swelling is often worse with meals. Keeping saliva flowing is the most important part of treatment.\n## What you can do at home\n- Drink plenty of water throughout the day.\n- Suck on sour candy or lemon drops (sugar-free is best) several times a day to make saliva flow.\n- Put a warm compress on the swollen gland for 10 to 15 minutes, several times a day.\n- Massage the gland after the warm compress, {{Gland massage frequency|3 to 4 times a day}}. Press gently and sweep toward the mouth. For the gland in front of the ear, sweep from behind the jaw forward toward the cheek. For the gland under the jaw, sweep from the back of the jaw forward toward the chin.\n- Rinse with salt water after meals, and brush and floss twice a day.\n- Ask us whether any of your medicines may be drying your mouth.\n- If we prescribed an antibiotic, take the full course.\n## Call our office if\n- The swelling is not better after 3 to 5 days of treatment\n- The swelling keeps coming back\n- You feel a hard lump that does not go away, or a stone in the floor of your mouth\n- You also have a dry mouth and dry eyes\n## Get care right away if you have\n- Fever with spreading redness or swelling of the face or neck\n- Trouble swallowing, breathing, or opening your mouth\n- Swelling under the tongue that pushes it up"
+  },
+  "meniere": {
+  "title": "Ménière's Disease",
+  "short": "Ménière's disease",
+  "text": "Ménière's disease is an inner ear condition that causes attacks of spinning (vertigo) lasting from 20 minutes to several hours, along with muffled or changing hearing, ringing, and a full feeling in one ear. It is thought to involve extra fluid in the inner ear. There is no cure, but most people can control their attacks, and attacks often become less frequent over time.\n## Lower your chance of attacks\n- Limit salt (sodium) to {{Daily sodium limit|1,500 to 2,000 mg}} a day. Read food labels: processed foods, canned soups, deli meats, chips, and restaurant meals are high in salt.\n- Spread salt and fluids evenly through the day rather than having one large, salty meal.\n- Drink enough water every day.\n- Limit caffeine and alcohol.\n- Keep a regular sleep schedule and manage stress, which can set off attacks.\n- If we prescribed a water pill (diuretic), take it every morning as directed. Tell us if you feel weak, dizzy when you stand, or have muscle cramps.\n## During an attack\n- Lie down in a safe place and keep your head still. Looking at one fixed point can help.\n- Take the vertigo or nausea medicine we prescribed, as directed.\n- Do not drive, climb, or use machinery until the attack is completely over.\n- You may feel tired and off balance for a day afterward. This is normal.\n## Keep a diary\nWrite down the date and length of each attack, your hearing and ear symptoms, and what you ate or did beforehand. Bring it to your visits. It shows us how well treatment is working.\n## Safety\n- If attacks come without warning, do not drive until they are under control. Talk with us about driving.\n- Prevent falls at home: use night lights, remove loose rugs, and hold handrails on stairs.\n## Other treatments\nIf attacks continue despite these steps, other options include ear injections (steroid or gentamicin) and surgery. We will talk with you about which is right for you.\n## Call our office if\n- Attacks become more frequent or more severe\n- Your hearing gets worse, or you notice symptoms in your other ear\n- You have side effects from your medicine\n## Get care right away if you have\n- Dizziness with a new severe headache, double vision, trouble speaking, weakness or numbness of the face, arm, or leg, or trouble walking (call 911)\n- Vomiting that keeps you from keeping down fluids"
+  },
+  "vneuritis": {
+  "title": "Vestibular Neuritis and Labyrinthitis",
+  "short": "vestibular neuritis or labyrinthitis",
+  "text": "Vestibular neuritis and labyrinthitis are usually caused by a virus that inflames the balance nerve or the inner ear. They cause sudden, severe spinning (vertigo), nausea, and unsteadiness. With labyrinthitis, hearing in the affected ear may also be muffled or lost, and there may be ringing. The worst spinning usually eases within a few days. Your brain then learns to adjust, and your balance keeps improving over the following weeks.\n## Your medicines\n- If we prescribed steroid pills (such as prednisone), take them with food in the morning, exactly as directed. They can cause trouble sleeping, mood changes, increased appetite, and higher blood sugar.\n- Medicines for dizziness and nausea (such as meclizine or ondansetron) help during the first few days. Stop the dizziness medicine after {{Stop dizziness medicine after|3 days}}, because it slows your brain's recovery.\n## Get moving\n- Get up and move around as soon as you can, even if you feel off balance. Movement helps your brain adjust; staying in bed slows recovery.\n- Start with short walks at home with support nearby, and do a little more each day.\n- Practice moving your head and eyes, even though it may make you dizzy at first. A vestibular therapist can give you exercises.\n- Feeling off balance with quick head turns or in busy places can last for weeks. This is expected and improves with practice.\n## Safety\n- Do not drive until the spinning has stopped and you can turn your head quickly without dizziness.\n- Use night lights, remove loose rugs, and hold handrails on stairs.\n- Drink fluids often, especially if you have been vomiting.\n## Call our office if\n- You are not improving after 1 week, or your balance stops improving\n- Your hearing gets worse, or you notice new ringing or ear fullness\n- The spinning comes back as separate attacks\n## Get care right away if you have\n- Dizziness with a new severe headache, double vision, trouble speaking or swallowing, weakness or numbness of the face, arm, or leg, or inability to walk (call 911)\n- Vomiting that keeps you from keeping down fluids\n- Fever with a stiff neck, or ear pain with fever and drainage"
+  },
+  "thirdwindow": {
+  "title": "Third Window Syndrome (Superior Canal Dehiscence)",
+  "short": "third window syndrome",
+  "text": "Third window syndrome happens when there is a tiny opening in the bone that covers the inner ear, most often over one of the balance canals (superior canal dehiscence). Sound and pressure then leak into the balance and hearing organs. This can cause dizziness with loud sounds, coughing, straining, or nose blowing; hearing your own voice, footsteps, heartbeat, or even eye movements too loudly; ear fullness; and changes in hearing. It is not dangerous to your brain, and treatment depends on how much the symptoms bother you.\n## Your testing\n- A CT scan of the ears looks for the opening in the bone.\n- Hearing tests and VEMP testing (which measures how the balance organs respond to sound) show whether the opening is what causes your symptoms.\n## Living with it\n- Notice what sets off your symptoms, such as loud noise, heavy lifting, or straining, and avoid it when you can.\n- Wear earplugs in loud places.\n- Blow your nose gently, one side at a time, and try not to hold your breath when you lift or strain.\n- Treat constipation and allergies, which can lead to straining and nose blowing.\n## Treatment\nMany people manage well without surgery. If your symptoms are disabling, surgery can plug or cover the opening and relieve most symptoms. A smaller procedure that reinforces the inner ear's round window is an option for some people. We will talk with you about the benefits and risks.\n## Call our office if\n- Your hearing gets worse\n- Dizziness or sound sensitivity is getting worse\n- Symptoms start in your other ear\n## Get care right away if you have\n- Sudden hearing loss\n- Severe dizziness with a new severe headache, double vision, trouble speaking, or weakness or numbness of the face, arm, or leg (call 911)"
   }
   };
 // Sheets suggested for each diagnosis
@@ -5426,13 +5546,14 @@ const INSTR_FOR = {
   turb:['obstruct','rinses'], epistaxis:['nosebleed'], etd:['etd','flight','rinses'], ome:['ome','tubes','flight'], oe:['oe','eczema'], cer:['wax'],
   snhl:['hearing','sudden'], chl:['hearing'], tinnitus:['tinnitus','hearing'], perf:['perf'], bppv:['bppv'], lpr:['reflux','voice','lhs'],
   dysphonia:['voice','mtd','reflux'], dysphagia:['swallow','reflux'], tonsil:['sorethroat','stones'], osa:['osa'], neckmass:['neck'],
-  thyroid:['thyroid'], sial:['sial'],
+  thyroid:['thyroid'], sial:['sial'], meniere:['meniere','hearing','tinnitus'], sscd:['thirdwindow'], neuritis:['vneuritis'], labyr:['vneuritis','hearing'],
+  cough:['lhs','reflux','rinses'], clearing:['lhs','reflux','voice','rinses'],
 };
 for (const [id, D] of Object.entries(DXB)){ D.plan = PLANS[id] || {}; D.instr = INSTR_FOR[id] || []; }
 // Complaints to link when this runs on its own (on the combined sheet, the HPI's complaints are used instead)
 const FALLBACK_SYMS = [['hl','hearing loss'],['tinnitus','tinnitus'],['aurfull','aural fullness'],['autophony','autophony'],['otalgia','otalgia'],['otorrhea','otorrhea'],
   ['vertigo','dizziness'],['facial','facial weakness'],['obstruct','nasal obstruction'],['crs','sinonasal symptoms'],['epistaxis','epistaxis'],['dysphonia','dysphonia'],
-  ['dysphagia','dysphagia'],['throat','throat pain'],['airway','airway symptoms'],['oral','oral lesion'],['neckmass','neck mass'],['thyroid','thyroid nodule'],
+  ['cough','cough'],['clearing','throat clearing'],['dysphagia','dysphagia'],['throat','throat pain'],['airway','airway symptoms'],['oral','oral lesion'],['neckmass','neck mass'],['thyroid','thyroid nodule'],
   ['salivary','salivary gland swelling'],['skinlesion','skin lesion'],['osa','snoring']].map(([id, label])=>({id, label}));
 
 /* =====================================================================
@@ -5493,7 +5614,25 @@ const DISC = {
   "thyroid": "We discussed that thyroid nodules are very common and that more than 90 percent are benign. Evaluation is based on thyroid function (TSH) and the sonographic characteristics and size of the nodule, which determine whether fine-needle aspiration is indicated. Benign nodules are followed with surveillance ultrasound, while nodules with indeterminate or suspicious cytology may undergo molecular testing or surgery, typically thyroid lobectomy. Most patients with benign nodules require no treatment beyond surveillance.",
   "thyroid:multinodular-goiter": "We discussed that a multinodular goiter is an enlarged thyroid gland containing multiple nodules, which is usually benign. Evaluation includes thyroid function testing and ultrasound, with fine-needle aspiration of any nodule with suspicious sonographic features. Management is usually surveillance, and thyroidectomy is considered when the goiter causes compressive symptoms such as dysphagia or dyspnea, enlarges significantly, extends substernally, or contains a suspicious nodule.",
   "sial": "We discussed that sialadenitis is inflammation of a salivary gland, usually from reduced salivary flow, dehydration, or ductal obstruction by a sialolith or stricture, causing painful glandular swelling, particularly with meals. Treatment includes hydration, warm compresses, gland massage, and sialogogues to stimulate salivary flow, with antibiotics when there are signs of bacterial infection. Ultrasound or CT can identify sialoliths or other causes, particularly with recurrent episodes.",
-  "sial:recurrent": "We discussed that recurrent sialadenitis results from repeated inflammation of a salivary gland, usually due to ductal stenosis, sialolithiasis, or reduced salivary production from conditions such as Sjögren syndrome or anticholinergic medications. Daily hydration, gland massage, and sialogogues help prevent exacerbations. Imaging can identify sialoliths or stenosis, and sialendoscopy can dilate the duct or remove stones while preserving the gland; gland excision is reserved for persistent symptoms despite these measures."
+  "sial:recurrent": "We discussed that recurrent sialadenitis results from repeated inflammation of a salivary gland, usually due to ductal stenosis, sialolithiasis, or reduced salivary production from conditions such as Sjögren syndrome or anticholinergic medications. Daily hydration, gland massage, and sialogogues help prevent exacerbations. Imaging can identify sialoliths or stenosis, and sialendoscopy can dilate the duct or remove stones while preserving the gland; gland excision is reserved for persistent symptoms despite these measures.",
+  "meniere": "We discussed that Ménière's disease is an inner ear disorder associated with endolymphatic hydrops, characterized by episodes of vertigo lasting 20 minutes to 12 hours accompanied by fluctuating low- to mid-frequency sensorineural hearing loss, tinnitus, and aural fullness in the affected ear. Evaluation includes audiometry to document the hearing loss and an MRI of the internal auditory canals to exclude a retrocochlear lesion, with vestibular testing or electrocochleography in selected cases, and vestibular migraine, which frequently coexists, was also considered. Management begins with dietary sodium restriction, limitation of caffeine and alcohol, and a diuretic, with vestibular suppressants and antiemetics reserved for acute attacks. For attacks that remain frequent despite these measures, intratympanic corticosteroid injections are an option, followed in refractory cases by intratympanic gentamicin, endolymphatic sac surgery, vestibular nerve section, or labyrinthectomy. The course is variable, with periods of remission; vertigo attacks often diminish over years, whereas the hearing loss tends to progress gradually.",
+  "sscd": "We discussed that third window syndrome results from an abnormal opening in the bone surrounding the inner ear, most commonly dehiscence of the bone overlying the superior semicircular canal, which allows sound and pressure to be transmitted abnormally to the vestibular and cochlear end organs. This produces sound- or pressure-induced vertigo, autophony, hearing of internal body sounds such as footsteps or eye movements, aural fullness, and an apparent conductive hearing loss with supranormal bone conduction thresholds. The diagnosis rests on the combination of characteristic symptoms, high-resolution CT of the temporal bones with reformats in the plane of the canal, and physiologic testing such as vestibular evoked myogenic potentials, because CT alone can overestimate dehiscence. Management is guided by symptom severity: many patients are managed with reassurance and avoidance of triggers, surgical repair by plugging or resurfacing the canal through a middle cranial fossa or transmastoid approach is effective for disabling symptoms, and round window reinforcement is an alternative in selected patients.",
+  "neuritis": "We discussed that vestibular neuritis is an acute inflammation of the vestibular nerve, presumed to be viral in origin, that causes the sudden onset of severe, continuous vertigo with nausea, vomiting, and imbalance lasting days, without hearing loss. The examination typically shows spontaneous horizontal-torsional nystagmus beating away from the affected ear and an abnormal head impulse test toward the affected side, which, together with the absence of central signs, distinguish it from a posterior circulation stroke; MRI is obtained when central features are present or the course is atypical. Treatment includes a short course of corticosteroids when started early, vestibular suppressants and antiemetics limited to the first few days, and early mobilization with vestibular rehabilitation, which promotes central compensation. The acute vertigo usually resolves within days, while imbalance with rapid head movements may persist for weeks to months, and most patients recover substantially with rehabilitation.",
+  "labyr": "We discussed that labyrinthitis is inflammation of the inner ear, most often viral, that causes the sudden onset of vertigo, nausea, and imbalance together with sensorineural hearing loss and tinnitus in the affected ear, which distinguishes it from vestibular neuritis, in which hearing is preserved. Evaluation includes audiometry and, as indicated, MRI to exclude a central or retrocochlear process, and bacterial labyrinthitis is considered when there is associated middle ear infection or meningitis. Treatment includes corticosteroids, which may also benefit the hearing loss, short-term vestibular suppressants and antiemetics, antibiotics when a bacterial source is identified, and early vestibular rehabilitation. The vertigo typically improves over days to weeks with central compensation, whereas recovery of hearing is variable and may be incomplete, in which case amplification can help.",
+  "labyr:suppurative": "We discussed that suppurative labyrinthitis is a bacterial infection of the inner ear, usually arising from acute or chronic otitis media or meningitis, that causes vertigo and typically severe, often permanent sensorineural hearing loss in the affected ear. It requires prompt treatment with antibiotics and management of the source of infection, which may include myringotomy, tympanostomy tube placement, or mastoid surgery, together with imaging to evaluate for intracranial extension. Vestibular rehabilitation aids recovery of balance, and hearing rehabilitation, including cochlear implantation when the loss is profound, is considered once the infection has resolved.",
+  "cough": "We discussed that chronic cough, defined as cough persisting longer than eight weeks, most often results from upper airway cough syndrome related to postnasal drainage, asthma, gastroesophageal or laryngopharyngeal reflux, or ACE inhibitor use, and that many patients have a component of laryngeal hypersensitivity, in which the sensory nerves of the larynx become hyperresponsive. Evaluation includes laryngoscopy and, as indicated, chest imaging, pulmonary function testing, and assessment of sinonasal and reflux contributors. Treatment addresses each contributing cause in turn, including discontinuation of an ACE inhibitor when applicable, and refractory cough is treated with behavioral cough suppression therapy with a speech-language pathologist and with neuromodulators such as gabapentin. Most patients improve substantially once contributors are treated, although improvement can take several months.",
+  "cough:subacute": "We discussed that subacute cough, lasting three to eight weeks, most commonly follows a viral upper respiratory infection and reflects transient airway inflammation and heightened sensitivity of the cough reflex, which usually resolve without specific treatment. Management is supportive, with hydration, cough suppression strategies, and treatment of any associated postnasal drainage or reflux. Further evaluation, including chest imaging, is warranted if the cough persists beyond eight weeks or is accompanied by warning signs such as hemoptysis, fever, weight loss, or dyspnea.",
+  "cough:acute": "We discussed that acute cough, lasting less than three weeks, is most commonly caused by a viral upper respiratory infection and is self-limited. Management is supportive, with hydration and symptomatic treatment, and further evaluation is warranted for persistent symptoms or warning signs such as hemoptysis, high fever, dyspnea, or chest pain.",
+  "cough:laryngeal-hypersensitivity": "We discussed that the cough is attributed to laryngeal hypersensitivity, a neuropathic process in which the sensory nerves of the larynx become hyperresponsive, often after a viral upper respiratory infection, so that innocuous stimuli such as talking, laughing, cold air, or odors provoke a tickle, cough, or throat clearing. The diagnosis is supported by these features and by a laryngeal examination without another explanation, after contributing causes such as reflux, postnasal drainage, and asthma have been addressed. Treatment combines behavioral cough suppression therapy with a speech-language pathologist, which teaches recognition and interruption of the urge to cough, with neuromodulators such as gabapentin or amitriptyline when needed, and superior laryngeal nerve block is an option in selected patients. Most patients improve meaningfully with this approach over several weeks to months.",
+  "cough:upper-airway-cough-syndrome": "We discussed that upper airway cough syndrome, previously termed postnasal drip syndrome, is cough driven by sinonasal inflammation from allergic or non-allergic rhinitis or rhinosinusitis, with postnasal drainage and irritation of the pharynx and larynx. Evaluation focuses on the nasal examination and, as indicated, nasal endoscopy, allergy testing, or a sinus CT. Treatment targets the underlying sinonasal condition with saline irrigation, an intranasal corticosteroid, and intranasal antihistamine or anticholinergic sprays, and an improvement in cough with this therapy also supports the diagnosis. Response typically occurs within several weeks of consistent treatment.",
+  "cough:reflux-related": "We discussed that the cough is likely related to laryngopharyngeal or gastroesophageal reflux, in which refluxed gastric contents irritate the larynx and may trigger cough through laryngeal and esophageal reflex pathways, often without heartburn. Treatment combines dietary and behavioral reflux precautions with acid suppression for 8 to 12 weeks, sometimes with an alginate after meals, and objective testing such as pH-impedance monitoring is considered when the response is incomplete. Improvement in cough often lags behind other reflux symptoms and may take two to three months.",
+  "cough:ace-inhibitor": "We discussed that ACE inhibitors cause a dry cough in a substantial minority of patients through the accumulation of bradykinin and related mediators, independent of dose, and that the cough can begin weeks to months after the medication is started. The recommended management is discontinuation of the ACE inhibitor in coordination with the prescribing physician, typically with substitution of an angiotensin receptor blocker, which does not share this effect. The cough usually resolves within one to four weeks of discontinuation, although resolution occasionally takes up to three months.",
+  "cough:post-viral": "We discussed that post-viral cough follows an upper respiratory infection and results from transient airway inflammation and heightened sensitivity of the cough reflex, and that it typically resolves on its own within three to eight weeks. Management is supportive, with hydration, cough suppression strategies, and treatment of any associated postnasal drainage, and further evaluation is warranted if the cough persists beyond eight weeks or is accompanied by warning signs such as hemoptysis, fever, weight loss, or dyspnea.",
+  "clearing": "We discussed that chronic throat clearing is most often a response to an abnormal sensation in the throat, such as mucus, irritation, or a foreign body sensation, arising from postnasal drainage, laryngopharyngeal reflux, or laryngeal hypersensitivity, and that habitual clearing itself traumatizes the vocal folds and perpetuates the irritation. Evaluation includes laryngoscopy and examination of the nose and pharynx to identify contributing causes. Treatment addresses each contributor and is paired with behavioral strategies, such as a hard swallow or a sip of water in place of clearing, which are often reinforced by a speech-language pathologist. Most patients improve over several weeks once the cycle of irritation and clearing is interrupted.",
+  "clearing:laryngeal-hypersensitivity": "We discussed that the throat clearing is attributed to laryngeal hypersensitivity, in which the sensory nerves of the larynx become hyperresponsive and generate persistent sensations of mucus, tickle, or a lump that prompt repeated clearing, often after a viral upper respiratory infection or ongoing irritation. Treatment combines behavioral therapy with a speech-language pathologist to replace clearing with less traumatic behaviors, management of contributing reflux or postnasal drainage, and, when needed, a neuromodulator such as gabapentin or amitriptyline. Most patients improve over several weeks to months.",
+  "clearing:postnasal-drip": "We discussed that the throat clearing is driven by postnasal drainage from sinonasal inflammation, most often allergic or non-allergic rhinitis or chronic rhinosinusitis, in which mucus draining into the pharynx and larynx prompts frequent clearing. Treatment targets the underlying sinonasal condition with saline irrigation, an intranasal corticosteroid, and intranasal antihistamine or anticholinergic sprays, along with hydration and, when mucus is thick, a mucolytic. Symptoms typically improve within several weeks of consistent treatment.",
+  "clearing:reflux-related": "We discussed that the throat clearing is likely related to laryngopharyngeal reflux, in which refluxed gastric contents irritate the larynx and produce a sensation of mucus or a lump that prompts clearing. Treatment combines dietary and behavioral reflux precautions with acid suppression for 8 to 12 weeks, sometimes with an alginate after meals, along with hydration and behavioral strategies to reduce clearing. Improvement typically takes two to three months.",
+  "clearing:habitual": "We discussed that habitual throat clearing persists as a learned behavior after the original irritant has resolved, and that each episode of clearing traumatizes the vocal folds and generates further irritation, perpetuating the cycle. Treatment is primarily behavioral, replacing clearing with a hard swallow, a sip of water, or gentle nasal breathing, often with the guidance of a speech-language pathologist, together with hydration and vocal hygiene. Most patients improve over several weeks with consistent practice."
   };
 DISC['sial:chronic'] = DISC['sial:recurrent'];
 
@@ -5526,7 +5665,7 @@ function codesOf(it){
   return [resolve(D.code, it.side)];
 }
 const conCode = c => { const D = conDef(c.id); return D ? resolve(D.code ?? null, c.side) : {code:null, why:'none'}; };
-const nameLower = n => /^(Eustachian|Hashimoto|Sjögren|Zenker)\b/.test(n) ? n : lower(n);   // keep proper nouns
+const nameLower = n => /^(Eustachian|Hashimoto|Sjögren|Zenker|Ménière)/.test(n) ? n : lower(n);   // keep proper nouns
 const sideWord = (D, side) => latOpts(D)?.find(s=>s[0]===side)?.[2] || '';
 // "recurrent right anterior epistaxis", "impacted cerumen in the left ear", "dysphonia due to a right vocal fold polyp"
 function dxPhrase(it){
@@ -5862,7 +6001,7 @@ for (const [id, D] of Object.entries(DXB)){
   (D.drivers || []).forEach(x=>{ if (!conDef(x)) console.warn('config: unknown contributor', id, x); });
   if (!PLANS[id]) console.warn('config: no plan', id);
   const ids = PLAN_GROUPS.flatMap(([g])=>(D.plan[g] || []).map(p=>p.id)); if (new Set(ids).size!==ids.length) console.warn('config: duplicate plan item', id);
-  for (const [g] of PLAN_GROUPS) for (const p of D.plan[g] || []) if (!p || (!!p.surg!==(g==='surg')) || (p.surg && !p.rba)) console.warn('config: plan item', id, g, p?.id);
+  for (const [g] of PLAN_GROUPS) for (const p of D.plan[g] || []) if (!p || (!p.surg && g==='surg') || (p.surg && !['surg','ther'].includes(g)) || (p.surg && !p.rba)) console.warn('config: plan item', id, g, p?.id);
   Object.keys(D.plan).forEach(g=>{ if (!PLAN_GROUPS.some(x=>x[0]===g)) console.warn('config: unknown plan group', id, g); });
   D.instr.forEach(s=>{ if (!INSTR[s]) console.warn('config: unknown instruction sheet', id, s); });
   if (!DISC[id]) console.warn('config: no discussion', id);
@@ -5966,6 +6105,8 @@ dx('R06.1','Stridor','throat','undx');
 dx('R05.1','Acute cough','throat','acute');
 dx('R05.2','Subacute cough','throat','acute');
 dx('R05.3','Chronic cough','throat','undx');
+dx('R05.9','Cough, unspecified','throat','undx',{unsp:1});
+dx('R09.89','Other specified symptoms and signs involving the circulatory and respiratory systems (e.g., chronic throat clearing)','throat','undx');
 dx('R07.0','Pain in throat','throat','acute');
 dx('J02.9','Acute pharyngitis, unspecified','throat','acute');
 dx('J31.2','Chronic pharyngitis','throat','chronic');
@@ -6035,6 +6176,8 @@ lat3('H93.A',['H93.A1','H93.A2','H93.A3'],'Pulsatile tinnitus','ear','undx');
 lat3('H81.1',['H81.11','H81.12','H81.13'],'Benign paroxysmal vertigo','ear','acute');
 lat3('H81.0',['H81.01','H81.02','H81.03'],"Ménière's disease",'ear','chronic');
 lat3('H81.2',['H81.21','H81.22','H81.23'],'Vestibular neuronitis','ear','acute');
+lat3('H83.0',['H83.01','H83.02','H83.03'],'Labyrinthitis','ear','acute');
+lat3('H83.8X',['H83.8X1','H83.8X2','H83.8X3'],'Other specified diseases of inner ear (e.g., superior canal dehiscence)','ear','chronic');
 dx('R42','Dizziness and giddiness','ear','undx');
 dx('D33.3','Benign neoplasm of cranial nerves','ear','chronic');
 lat3('H95.11',['H95.111','H95.112','H95.113'],'Chronic inflammation of postmastoidectomy cavity','ear','chronic');
@@ -6055,6 +6198,7 @@ dx('I78.0','Hereditary hemorrhagic telangiectasia','nose','chronic');
 dx('Z79.01','Long term (current) use of anticoagulants','nose','factor');
 dx('Z79.02','Long term (current) use of antithrombotics/antiplatelets','nose','factor');
 dx('Z72.0','Tobacco use','throat','factor');
+dx('T46.4X5A','Adverse effect of angiotensin-converting-enzyme inhibitors, initial encounter','throat','factor');
 dx('E66.9','Obesity, unspecified','throat','chronic',{unsp:1});
 dx('K22.5','Diverticulum of esophagus, acquired','throat','chronic');
 dx('Z92.3','Personal history of irradiation','throat','factor');
