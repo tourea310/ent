@@ -2378,7 +2378,8 @@ const LIBRARY = {
     ['neck_circ','Neck circumference',0,[]],
     ['neck_trach','Trachea',0,['Midline','Deviated']],
     ['neck_lx','Laryngeal framework',0,[{k:'Normal', t:'normal laryngeal mobility, palpable laryngeal click, no crepitus, no stepoffs, non-tender', exclusive:true},
-      ['↓ Mobility','reduced laryngeal mobility'],['No click','absent laryngeal click'],['Crepitus','palpable crepitus'],['Step-off','palpable step-off'],['Tender','tender to palpation']]],
+      ['↓ Mobility','reduced laryngeal mobility'],['No click','absent laryngeal click'],['Crepitus','palpable crepitus'],['Step-off','palpable step-off'],['Tender','tender to palpation'],
+      ['Elevated','elevated laryngeal position'],['↓ Thyrohyoid space','narrowed thyrohyoid space'],['Muscle tension','paralaryngeal muscle tension']]],
     ['neck_smg','Submandibular gland',1,[['Normal','normal, nontender'],{k:'Enlarged', t:'enlarged', build:ENLARGED_BUILD},'Tender',MASS,LESION]],
   ],
   thyroid: [
@@ -2521,7 +2522,8 @@ const PROSE = {
   lx_subg:      {n:'Patent', s:'subglottis', o:{Patent:'patent', Narrowing:'+narrowing', 'Not seen':'not visualized'}},
   neck_trach:   {n:'Midline', s:'trachea', o:{}},
   neck_lx:      {s:'laryngeal framework', o:{Normal:'+normal mobility|+a palpable laryngeal click|-crepitus|-step-offs|-tenderness', '↓ Mobility':'+reduced mobility',
-                 'No click':'-a palpable laryngeal click', Crepitus:'+palpable crepitus', 'Step-off':'+a palpable step-off', Tender:'tender to palpation'}},
+                 'No click':'-a palpable laryngeal click', Crepitus:'+palpable crepitus', 'Step-off':'+a palpable step-off', Tender:'tender to palpation',
+                 Elevated:'+an elevated laryngeal position', '↓ Thyrohyoid space':'+a narrowed thyrohyoid space', 'Muscle tension':'+paralaryngeal muscle tension'}},
   neck_smg:     {s:'submandibular gland', o:{Normal:'normal|nontender', Tender:'tender'}},
   cv_heart:     {n:'RRR', s:'heart', o:{RRR:'+a regular rate and rhythm', Irregular:'+an irregular rhythm', Tachycardic:'*tachycardia'}},
   cv_perf:      {n:'Well perfused', S:'The extremities', pv:1, o:{'Well perfused':'warm|well perfused', Cool:'cool', 'Delayed cap refill':'+delayed capillary refill'}},
@@ -5084,6 +5086,7 @@ const WICK = P('Ear wick=ear wick placement');
 const PATCH = P('Paper patch=paper patch myringoplasty','', 'e.g. performed today');
 const CER_REM = P('Cerumen removal=cerumen removal','', 'e.g. performed today; repeat every 6 to 12 months');
 const SLN_BLOCK = P('SLN block=superior laryngeal nerve block','', 'e.g. performed today');
+const MANUAL = P('Laryngeal manual therapy=circumlaryngeal manual therapy','', 'e.g. performed today');
 const JAW_EX = P('Jaw exercises=jaw stretching and relaxation exercises');
 const BOTOX = P('Botulinum toxin=botulinum toxin injection of the masticatory muscles','', 'e.g. masseter and temporalis, for refractory myofascial pain or bruxism');
 const IT_GENT = SX('Intratympanic gentamicin=intratympanic gentamicin injection', 'IT_GENT', {lat:true});   // office procedure, with R/B/A
@@ -5170,6 +5173,7 @@ const AVOID_TRIG = P('Avoid triggers=avoiding loud noise and straining when they
 const CSUP = P('Cough suppression=cough suppression strategies','', 'e.g. hard swallow, sips of water, nasal breathing');
 const CLEAR_ALT = P('Clearing alternatives=alternatives to throat clearing','', 'e.g. hard swallow, sips of water');
 const ACEI = P('ACE inhibitor review=review of ACE inhibitor therapy with the prescribing physician');
+const LSPASM = P('Laryngospasm breathing=laryngospasm rescue breathing','', 'e.g. sniff in through the nose, exhale through pursed lips');
 const SOFT_DIET = P('Soft diet and jaw rest=soft diet and jaw rest');
 const JAW_HABITS = P('Avoid jaw strain=avoiding gum chewing, clenching, nail biting, and wide opening');
 const HEAT = P('Moist heat=moist heat or ice to the jaw');
@@ -5292,7 +5296,14 @@ const DXB = {
          f:[{key:'cause', label:'Cause', opts:[T('Muscle tension', {n:'muscle tension dysphonia'}, 'R49.8'), T('Vocal fold nodules', {post:'due to %vocal fold nodules'}, 'J38.2'),
             T('Vocal fold polyp', {post:'due to a %vocal fold polyp'}, 'J38.1'), T('Vocal fold paralysis', {post:'due to %vocal fold paralysis'}, {R:'J38.01', L:'J38.01', B:'J38.02'}),
             T('Chronic laryngitis', {post:'due to chronic laryngitis'}, 'J37.0')]}],
-         drivers:['lpr','tob','asthma','mtd']},
+         drivers:['lpr','tob','asthma','mtd','lhs']},
+  mtd:  {grp:'Laryngology & pharynx', name:'Muscle tension dysphonia', code:'R49.8',
+         f:[{key:'type', label:'Type', opts:[T('Primary', {pre:'primary'}), T('Secondary', {pre:'secondary'}), T('Aphonia', {n:'muscle tension aphonia'}, 'R49.1')]}],
+         drivers:['lpr','lhs','uri','pnd','tob']},
+  lhs:  {grp:'Laryngology & pharynx', name:'Laryngeal hypersensitivity', code:'R05.3',
+         f:[{key:'pres', label:'Presentation', multi:true, listPost:'manifesting as', opts:[T('Chronic cough', {item:'chronic cough'}, 'R05.3'),
+            T('Throat clearing', {item:'chronic throat clearing'}, 'R09.89'), T('Globus', {item:'globus sensation'}, 'R09.A2'), T('Laryngospasm', {item:'episodic laryngospasm'}, 'J38.5')]}],
+         drivers:['uri','lpr','pnd','ar','asthma','acei','tob']},
   dysphagia:{grp:'Laryngology & pharynx', name:'Dysphagia', code:'R13.10',
          f:[{key:'phase', label:'Phase', opts:[T('Oropharyngeal', {pre:'oropharyngeal'}, 'R13.12'), T('Pharyngeal', {pre:'pharyngeal'}, 'R13.13'), T('Pharyngoesophageal', {pre:'pharyngoesophageal'}, 'R13.14')]}],
          drivers:['lpr','cpd','zenker','neurodz','radiation']},
@@ -5336,7 +5347,7 @@ const EXTRA = {
   swabs:{name:'Cotton-swab use'},                           headtrauma:{name:'Head trauma'},
   htn:{name:'Hypertension', code:'I10'},                    anticoag:{name:'Anticoagulant use', code:'Z79.01'},
   antiplt:{name:'Antiplatelet use', code:'Z79.02'},         hht:{name:'Hereditary hemorrhagic telangiectasia', code:'I78.0'},
-  mtd:{name:'Muscle tension dysphonia', code:'R49.8'},      cpd:{name:'Cricopharyngeal dysfunction'},
+  cpd:{name:'Cricopharyngeal dysfunction'},
   zenker:{name:'Zenker diverticulum', code:'K22.5'},        neurodz:{name:'Neurologic disease'},
   radiation:{name:'Prior head and neck radiation', code:'Z92.3'}, tonhyp:{name:'Tonsillar hypertrophy', code:'J35.1'},
   sialolith:{name:'Sialolithiasis', code:'K11.5'},          sjogren:{name:'Sjögren syndrome', code:'M35.00'},
@@ -5381,6 +5392,8 @@ const PLANS = {
   labyr:    {meds:[PRED_VN,ITS,MECLI,ONDAN,ABX_LAB], tests:[AUDIO,AUDIO_RPT,VNG,MRI_BRAIN,CT_TB], couns:[MOBIL,FALLS,DRIVE,STROKE_RET], ref:[R_VPT,R_AUD]},
   cough:    {meds:[OMEP,ALGIN,FLUT,IPRA,AZE,GABA,AMITRIP], tests:[LARYNGO,STROBE,CXR,PFT,PH,CT_SINUS,ALLERGY_T], ther:[SLN_BLOCK], couns:[CSUP,ACEI,REFLUX,SMOKE,VHYG], ref:[R_SLP_C,R_PULM,R_GI,R_ALLERGY]},
   clearing: {meds:[OMEP,ALGIN,FLUT,IPRA,SALINE,GUAI], tests:[LARYNGO,STROBE,ALLERGY_T,CT_SINUS], couns:[CLEAR_ALT,VHYG,REFLUX], ref:[R_SLP_CL,R_GI,R_ALLERGY]},
+  mtd:      {meds:[OMEP], tests:[LARYNGO,STROBE], ther:[MANUAL], couns:[VHYG,STRESS,REFLUX,SMOKE], ref:[R_SLP_V,R_BH_PAIN,R_GI]},
+  lhs:      {meds:[GABA,AMITRIP,OMEP,ALGIN], tests:[LARYNGO,STROBE,PFT,CXR], ther:[SLN_BLOCK], couns:[CSUP,CLEAR_ALT,LSPASM,VHYG,REFLUX], ref:[R_SLP_C,R_PULM,R_GI]},
   tmj:      {meds:[NAPROX,CYCLO,DICLO,AMITRIP], tests:[PANO,MRI_TMJ,AUDIO], ther:[JAW_EX,BOTOX], surg:[ARTHRO], couns:[SOFT_DIET,HEAT,JAW_HABITS,STRESS,SLEEPH], ref:[R_DENT_NG,R_PT_JAW,R_OMFS,R_BH_PAIN]},
 };
 
@@ -5574,7 +5587,7 @@ const INSTR_FOR = {
   snhl:['hearing','sudden'], chl:['hearing'], tinnitus:['tinnitus','hearing'], perf:['perf'], bppv:['bppv'], lpr:['reflux','voice','lhs'],
   dysphonia:['voice','mtd','reflux'], dysphagia:['swallow','reflux'], tonsil:['sorethroat','stones'], osa:['osa'], neckmass:['neck'],
   thyroid:['thyroid'], sial:['sial'], meniere:['meniere','hearing','tinnitus'], sscd:['thirdwindow'], neuritis:['vneuritis'], labyr:['vneuritis','hearing'],
-  cough:['lhs','reflux','rinses'], clearing:['lhs','reflux','voice','rinses'], tmj:['tmj'],
+  cough:['lhs','reflux','rinses'], clearing:['lhs','reflux','voice','rinses'], tmj:['tmj'], mtd:['mtd','voice','reflux'], lhs:['lhs','reflux'],
 };
 for (const [id, D] of Object.entries(DXB)){ D.plan = PLANS[id] || {}; D.instr = INSTR_FOR[id] || []; }
 // Complaints to link when this runs on its own (on the combined sheet, the HPI's complaints are used instead)
@@ -5665,7 +5678,11 @@ const DISC = {
   "tmj:arthralgia": "We discussed that temporomandibular joint arthralgia is pain arising from the joint itself, which is tender to palpation and painful with jaw movement or loading, and is often related to overuse, parafunctional habits such as clenching, or minor trauma. Management is conservative, with jaw rest and a soft diet, nonsteroidal anti-inflammatory medications, moist heat or ice, and an occlusal splint for nocturnal clenching, and imaging and referral are considered when symptoms persist. Most patients improve within several weeks.",
   "tmj:disc-displacement-with-reduction": "We discussed that the clicking reflects anterior displacement of the articular disc of the temporomandibular joint, which reduces as the mouth opens, producing the click, and returns to its displaced position on closing. Painless clicking alone is common and does not require treatment. When it is accompanied by pain, management is conservative, with a soft diet, jaw exercises, anti-inflammatory medications, and an occlusal splint, and we reviewed that intermittent catching or locking warrants reevaluation. Most patients do well with conservative management.",
   "tmj:disc-displacement-without-reduction": "We discussed that the limited opening reflects displacement of the articular disc of the temporomandibular joint that does not reduce with opening (closed lock), which blocks translation of the condyle and causes restricted opening with deviation of the jaw toward the affected side. Many cases improve with conservative management, including anti-inflammatory medications, a soft diet, jaw stretching exercises, physical therapy, and an occlusal splint. MRI of the joint and arthrocentesis, performed by us or by oral and maxillofacial surgery, are considered for persistent limitation or pain, and most patients regain functional opening over time.",
-  "tmj:degenerative-arthritis": "We discussed that degenerative arthritis of the temporomandibular joint results from wear and remodeling of the articular surfaces, sometimes in the setting of a systemic inflammatory arthritis, and causes joint pain, crepitus, and stiffness. Imaging such as a panoramic radiograph, CT, or MRI characterizes the joint changes. Management is primarily conservative, with anti-inflammatory medications, a soft diet, jaw exercises, and an occlusal splint, with arthrocentesis, intra-articular injection, or referral to oral and maxillofacial surgery when symptoms persist, and evaluation for systemic inflammatory arthritis when suspected. Symptoms often stabilize over time."
+  "tmj:degenerative-arthritis": "We discussed that degenerative arthritis of the temporomandibular joint results from wear and remodeling of the articular surfaces, sometimes in the setting of a systemic inflammatory arthritis, and causes joint pain, crepitus, and stiffness. Imaging such as a panoramic radiograph, CT, or MRI characterizes the joint changes. Management is primarily conservative, with anti-inflammatory medications, a soft diet, jaw exercises, and an occlusal splint, with arthrocentesis, intra-articular injection, or referral to oral and maxillofacial surgery when symptoms persist, and evaluation for systemic inflammatory arthritis when suspected. Symptoms often stabilize over time.",
+  "mtd": "We discussed that muscle tension dysphonia is a voice disorder caused by excessive or poorly coordinated activity of the intrinsic and extrinsic laryngeal muscles during phonation, producing a strained, effortful, or rough voice with vocal fatigue and often throat discomfort, in the absence of a structural or neurologic lesion that fully explains the symptoms. It is commonly precipitated by voice overuse, stress, laryngopharyngeal reflux, or an upper respiratory infection, and laryngoscopy typically shows supraglottic compression with otherwise normal vocal fold structure and mobility. Voice therapy with a speech-language pathologist, including resonant voice techniques and circumlaryngeal manual therapy, is the primary treatment and benefits most patients within several sessions, supported by vocal hygiene, hydration, and management of contributing reflux and stress. The prognosis is favorable, although symptoms can recur during periods of heavy voice use or stress, when additional therapy sessions are often helpful.",
+  "mtd:secondary": "We discussed that the muscle tension dysphonia is secondary, representing a compensatory pattern of increased laryngeal muscle activity in response to an underlying vocal fold condition, such as glottic insufficiency, a benign lesion, or inflammation, that impairs efficient voice production. Management addresses both components: voice therapy with a speech-language pathologist to reduce the maladaptive muscle tension, and treatment of the underlying condition, which may include medical therapy or procedural intervention. The voice often improves substantially once the compensatory pattern is reduced, and the response to therapy helps clarify how much of the dysphonia is attributable to the underlying condition.",
+  "mtd:aphonia": "We discussed that muscle tension aphonia is a functional loss of voice caused by maladaptive laryngeal posturing during attempted speech rather than structural or neurologic disease, often with a preserved ability to cough, laugh, or clear the throat with normal sound, and that it frequently follows an upper respiratory infection or occurs in the setting of stress. Voice therapy with a speech-language pathologist, including circumlaryngeal manual therapy and facilitating techniques, is the primary treatment, and the voice is often restored rapidly, sometimes within a single session. Attention to contributing stress, with behavioral health support when appropriate, helps prevent recurrence.",
+  "lhs": "We discussed that laryngeal hypersensitivity is a neuropathic disorder in which the sensory nerves of the larynx become hyperresponsive, frequently after a viral upper respiratory infection or in the setting of ongoing irritation from reflux or postnasal drainage, so that innocuous stimuli such as talking, laughing, cold air, odors, or eating provoke abnormal sensations of tickle, irritation, or a lump in the throat, with chronic cough, throat clearing, or episodes of laryngospasm. The diagnosis is clinical, based on these features and a laryngeal examination without another explanation, once contributing conditions such as reflux, postnasal drainage, asthma, and ACE inhibitor use have been addressed. Treatment combines behavioral therapy with a speech-language pathologist, which teaches recognition of the urge to cough or clear and substitution of suppression techniques, with neuromodulators such as gabapentin or amitriptyline when needed, and superior laryngeal nerve block is an option for refractory symptoms. Most patients improve meaningfully over several weeks to months, although symptoms may recur with subsequent respiratory infections."
   };
 DISC['sial:chronic'] = DISC['sial:recurrent'];
 
@@ -5707,6 +5724,7 @@ function dxPhrase(it){
   for (const F of D.f || []){
     const sel = F.opts.filter(o=>it.f[F.key]?.includes(o.id));
     if (F.sinuses){ if (sel.length) post.push(sel.some(o=>o.id==='pansinusitis') ? 'involving all paranasal sinuses' : `involving the ${listJoin(sel.map(o=>o.label.toLowerCase()))} sinus${sel.length>1 ? 'es' : ''}`); continue; }
+    if (F.listPost){ if (sel.length) post.push(`${F.listPost} ${listJoin(sel.map(o=>o.w.item))}`); continue; }
     for (const o of sel){ const w = o.w || {}; if (w.n) name = w.n; if (w.lead) lead.push(w.lead); if (w.pre) pre.push(w.pre); if (w.post) post.push(w.post); }
   }
   let sw = sideWord(D, it.side);
