@@ -2286,6 +2286,7 @@ const LIBRARY = {
     ['face_sinus','Sinus tenderness',1,[['None','no tenderness'],['Maxillary','maxillary tenderness'],['Frontal','frontal tenderness']]],
     ['face_parotid','Parotid gland',1,[['Normal','soft, nontender, no mass'],{k:'Enlarged', t:'enlarged', build:ENLARGED_BUILD},'Tender',MASS,LESION]],
     ['face_tmj','TMJ',1,[['Normal','nontender, no crepitus'],'Tender','Clicking','Crepitus',['Deviation','deviation on opening']]],
+    ['face_mast','Masticatory muscles',1,[['Normal','nontender'],['Masseter tender','masseter tenderness'],['Temporalis tender','temporalis tenderness'],['Hypertrophy','masseteric hypertrophy']]],
   ],
   eyes: [
     ['eye_insp','Orbit / conjunctiva',1,[['Normal','conjunctiva clear, no proptosis'],['Edema','periorbital edema'],['Erythema','periorbital erythema'],'Proptosis','Chemosis']],
@@ -2459,6 +2460,7 @@ const PROSE = {
   face_sinus:   {test:'', o:{None:'*no sinus tenderness', Maxillary:'*maxillary sinus tenderness', Frontal:'*frontal sinus tenderness'}},
   face_parotid: {s:'parotid gland', o:{Normal:'soft|nontender|-masses', Tender:'tender'}},
   face_tmj:     {s:'TMJ', o:{Normal:'nontender|-crepitus', Tender:'tender', Clicking:'+clicking', Crepitus:'+crepitus', Deviation:'+deviation on opening'}},
+  face_mast:    {s:'masticatory musculature', o:{Normal:'nontender', 'Masseter tender':'+masseter tenderness', 'Temporalis tender':'+temporalis tenderness', Hypertrophy:'+masseteric hypertrophy'}},
   eye_insp:     {s:'eye', b:{t:'Both eyes'}, o:{Normal:'+clear conjunctiva|-proptosis', Edema:'+periorbital edema', Erythema:'+periorbital erythema', Proptosis:'+proptosis', Chemosis:'+chemosis'}},
   eye_pupils:   {n:'PERRL', S:'The pupils', pv:1, o:{PERRL:'equal, round, and reactive to light', APD:'*an afferent pupillary defect', Anisocoria:'*anisocoria'}},
   ear_auricle:  {s:'ear', b:{t:'Both ears'}, o:{Normal:'+[a normal auricle and mastoid/normal auricles and mastoids]', Tender:'tender to auricular manipulation',
@@ -2574,7 +2576,7 @@ const SINGLE_CHOICE = new Set(['cn1','cn8','ear_weber','ear_rinne','ear_pneumo',
 
 // Complaint → maneuvers (General and CN items are pinned, so they are not listed here).
 const COMPLAINTS = [
-  {id:'otalgia', name:'Otalgia', items:['ear_auricle','ear_eac','ear_tm','ear_pneumo','face_tmj','face_parotid','oral_dent','op_tonsil','op_ppw','op_bot','lx_bot','lx_pyr','neck']},
+  {id:'otalgia', name:'Otalgia', items:['ear_auricle','ear_eac','ear_tm','ear_pneumo','face_tmj','face_mast','oral_open','face_parotid','oral_dent','op_tonsil','op_ppw','op_bot','lx_bot','lx_pyr','neck']},
   {id:'hl', name:'Hearing loss', items:['ear_auricle','ear_eac','ear_tm','ear_pneumo','ear_weber','ear_rinne','ear_whisper','nph_endo']},
   {id:'tinnitus', name:'Tinnitus', items:['ear_eac','ear_tm','ear_weber','ear_rinne','ear_ausc','face_tmj']},
   {id:'aurfull', name:'Aural fullness', items:['ear_auricle','ear_eac','ear_tm','ear_pneumo','ear_weber','ear_rinne','nose_turb','nph_endo','face_tmj']},
@@ -4968,7 +4970,8 @@ const RBA = {
   "LABY": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the vestibular end organs are removed through the mastoid, which eliminates all remaining hearing and vestibular function in that ear. The anticipated benefit is definitive control of vertigo attacks arising from that ear, which is achieved in nearly all patients. Risks include complete and permanent hearing loss in the operated ear, which is why the procedure is reserved for ears without useful hearing; prolonged imbalance during central compensation, which is aided by vestibular rehabilitation; tinnitus; cerebrospinal fluid leak; infection; bleeding; and, rarely, facial nerve injury, as well as the risks of anesthesia. Alternatives include continued medical management, intratympanic gentamicin, endolymphatic sac surgery, and, when hearing is to be preserved, vestibular nerve section; a cochlear implant can be placed at the same time or later for hearing rehabilitation.",
   "VNS": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the vestibular nerve is divided through a craniotomy, by a retrosigmoid or middle cranial fossa approach, which removes vestibular input from the affected ear while preserving hearing. The anticipated benefit is control of vertigo attacks in the large majority of patients. Risks include hearing loss in the operated ear, facial nerve weakness, cerebrospinal fluid leak, meningitis, headache, imbalance during central compensation, and the risks of intracranial surgery and anesthesia. Alternatives include continued medical management, intratympanic gentamicin, endolymphatic sac surgery, and, for ears without useful hearing, labyrinthectomy.",
   "SCD": "We discussed the risks, benefits, and alternatives of {p}. Under general anesthesia, the dehiscent superior semicircular canal is plugged, resurfaced, or both, through a middle cranial fossa craniotomy or a transmastoid approach, to close the third window. The anticipated benefits include relief of sound- and pressure-induced vertigo, autophony, and hearing of internal body sounds, which improve in most patients. Risks include sensorineural hearing loss, which is usually mild but can rarely be profound; temporary imbalance; tinnitus; cerebrospinal fluid leak; infection; bleeding; and, with the middle fossa approach, the risks of craniotomy, including headache, seizure, and, rarely, intracranial hemorrhage, as well as the risks of anesthesia. Alternatives include observation with avoidance of triggers and round window reinforcement.",
-  "RWR": "We discussed the risks, benefits, and alternatives of {p}. Through the ear canal, under local or general anesthesia, the round window membrane is reinforced with tissue such as fascia or cartilage to reduce the abnormal transmission of sound and pressure created by the third window. The anticipated benefit is improvement in sound- and pressure-induced symptoms, which is less predictable than with canal plugging or resurfacing, with a shorter recovery and no craniotomy. Risks include persistent or recurrent symptoms, conductive or sensorineural hearing loss, dizziness, tinnitus, tympanic membrane perforation, and altered taste, as well as the risks of anesthesia. Alternatives include observation with avoidance of triggers and formal repair through a middle cranial fossa or transmastoid approach."
+  "RWR": "We discussed the risks, benefits, and alternatives of {p}. Through the ear canal, under local or general anesthesia, the round window membrane is reinforced with tissue such as fascia or cartilage to reduce the abnormal transmission of sound and pressure created by the third window. The anticipated benefit is improvement in sound- and pressure-induced symptoms, which is less predictable than with canal plugging or resurfacing, with a shorter recovery and no craniotomy. Risks include persistent or recurrent symptoms, conductive or sensorineural hearing loss, dizziness, tinnitus, tympanic membrane perforation, and altered taste, as well as the risks of anesthesia. Alternatives include observation with avoidance of triggers and formal repair through a middle cranial fossa or transmastoid approach.",
+  "ARTHRO": "We discussed the risks, benefits, and alternatives of {p}. Under local anesthesia, with or without sedation, two needles are placed into the upper joint space and the joint is irrigated with saline, often followed by injection of a corticosteroid or hyaluronic acid, to wash out inflammatory mediators and release adhesions. The anticipated benefits include reduced joint pain and improved mouth opening, particularly for closed lock, which are achieved in the majority of patients. Risks include temporary swelling and discomfort, temporary weakness of the facial nerve branches from the local anesthetic, a temporary change in the bite, bleeding, infection, injury to the joint surfaces, and incomplete or temporary relief that may require repeat treatment. Alternatives include continued conservative management with jaw rest, anti-inflammatory medications, physical therapy, and an occlusal splint, and open joint surgery for refractory disease."
   };
 const RBA_GENERIC = 'We discussed the risks, benefits, and alternatives of {p}. The anticipated benefits include ***. Risks include ***, as well as the risks of anesthesia. Alternatives include ***.';
 
@@ -5023,6 +5026,9 @@ const ABX_LAB = P('Antibiotic=antibiotic','', 'only for a bacterial source, e.g.
 const GABA = P('Gabapentin=gabapentin','', 'e.g. 100 mg three times daily, titrating to 300 mg three times daily');
 const AMITRIP = P('Amitriptyline=amitriptyline','10 mg nightly');
 const GUAI = P('Guaifenesin=guaifenesin','600 mg twice daily');
+const NAPROX = P('NSAID=naproxen','500 mg twice daily with food for 10 to 14 days');
+const CYCLO = P('Muscle relaxant=cyclobenzaprine','5 mg nightly for 2 to 3 weeks');
+const DICLO = P('Topical NSAID=diclofenac 1% gel to the jaw joint','up to four times daily as needed');
 // Imaging & testing
 const AUDIO = P('Audiogram=comprehensive audiogram');
 const AUDIO_RPT = P('Repeat audiogram=repeat audiogram','', 'e.g. in 1 to 2 weeks');
@@ -5061,6 +5067,8 @@ const MRI_BRAIN = P('MRI brain=MRI of the brain and internal auditory canals wit
 const CXR = P('Chest X-ray=chest radiograph');
 const PFT = P('PFTs=pulmonary function testing','', 'e.g. spirometry with bronchodilator response');
 const PH = P('pH-impedance=pH-impedance testing');
+const PANO = P('Panoramic X-ray=panoramic radiograph');
+const MRI_TMJ = P('MRI TMJ=MRI of the temporomandibular joints','', 'e.g. with open- and closed-mouth views');
 // Office procedures & therapies
 const IMMUNO = P('Immunotherapy=allergen immunotherapy','', 'e.g. subcutaneous or sublingual');
 const EPLEY = P('Repositioning=canalith repositioning','', 'e.g. performed today');
@@ -5076,6 +5084,8 @@ const WICK = P('Ear wick=ear wick placement');
 const PATCH = P('Paper patch=paper patch myringoplasty','', 'e.g. performed today');
 const CER_REM = P('Cerumen removal=cerumen removal','', 'e.g. performed today; repeat every 6 to 12 months');
 const SLN_BLOCK = P('SLN block=superior laryngeal nerve block','', 'e.g. performed today');
+const JAW_EX = P('Jaw exercises=jaw stretching and relaxation exercises');
+const BOTOX = P('Botulinum toxin=botulinum toxin injection of the masticatory muscles','', 'e.g. masseter and temporalis, for refractory myofascial pain or bruxism');
 const IT_GENT = SX('Intratympanic gentamicin=intratympanic gentamicin injection', 'IT_GENT', {lat:true});   // office procedure, with R/B/A
 // Surgery
 const ESS = SX('Sinus surgery=endoscopic sinus surgery', 'ESS', {lat:true});
@@ -5113,6 +5123,7 @@ const LABY = SX('Labyrinthectomy=labyrinthectomy', 'LABY', {lat:true});
 const VNS = SX('Vestibular nerve section=vestibular nerve section', 'VNS', {lat:true});
 const SCD = SX('Canal dehiscence repair=superior semicircular canal dehiscence repair', 'SCD', {lat:true});
 const RWR = SX('Round window reinforcement=round window reinforcement', 'RWR', {lat:true});
+const ARTHRO = SX('TMJ arthrocentesis=temporomandibular joint arthrocentesis', 'ARTHRO', {lat:true});
 // Counseling
 const ENV = P('Allergen avoidance=allergen avoidance and environmental controls');
 const TRIG = P('Trigger avoidance=avoidance of irritant triggers');
@@ -5151,7 +5162,7 @@ const ORAL_HYG = P('Oral hygiene=oral hygiene');
 const DRYMED = P('Drying medications=review of drying medications');
 const LOW_SALT = P('Low-salt diet=dietary sodium restriction','', 'e.g. 1,500 to 2,000 mg daily');
 const CAFF = P('Limit caffeine and alcohol=limiting caffeine and alcohol');
-const DIARY = P('Vertigo diary=a vertigo diary');
+const DIARY = P('Vertigo diary=vertigo diary');
 const DRIVE = P('Driving safety=driving safety during vertigo');
 const MOBIL = P('Early mobilization=early mobilization, limiting vestibular suppressants to a few days');
 const STROKE_RET = P('Neurologic return precautions=return precautions for new neurologic symptoms','', 'e.g. weakness, slurred speech, double vision');
@@ -5159,6 +5170,10 @@ const AVOID_TRIG = P('Avoid triggers=avoiding loud noise and straining when they
 const CSUP = P('Cough suppression=cough suppression strategies','', 'e.g. hard swallow, sips of water, nasal breathing');
 const CLEAR_ALT = P('Clearing alternatives=alternatives to throat clearing','', 'e.g. hard swallow, sips of water');
 const ACEI = P('ACE inhibitor review=review of ACE inhibitor therapy with the prescribing physician');
+const SOFT_DIET = P('Soft diet and jaw rest=soft diet and jaw rest');
+const JAW_HABITS = P('Avoid jaw strain=avoiding gum chewing, clenching, nail biting, and wide opening');
+const HEAT = P('Moist heat=moist heat or ice to the jaw');
+const STRESS = P('Stress management=stress management');
 // Referrals
 const R_ALLERGY = P('Allergy=allergy referral');
 const R_AUD = P('Audiology=audiology referral for hearing aid evaluation');
@@ -5177,6 +5192,10 @@ const R_BH = P('Behavioral health=behavioral health referral','', 'e.g. CBT for 
 const R_RHEUM = P('Rheumatology=rheumatology referral');
 const R_SLP_C = P('Cough therapy=speech-language pathology referral for behavioral cough suppression therapy');
 const R_SLP_CL = P('Behavioral therapy=speech-language pathology referral for behavioral throat clearing therapy');
+const R_DENT_NG = P('Dental=dental referral for an occlusal splint (night guard)');
+const R_PT_JAW = P('Physical therapy=physical therapy referral for temporomandibular disorder');
+const R_OMFS = P('Oral surgery=oral and maxillofacial surgery referral');
+const R_BH_PAIN = P('Behavioral health=behavioral health referral','', 'e.g. for chronic pain or stress management');
 
 // [key, heading, noun for "+ add a …"]
 const PLAN_GROUPS = [['meds','Medications','medication'],['tests','Imaging & testing','test'],['ther','Office procedures & therapies','procedure'],
@@ -5296,6 +5315,13 @@ const DXB = {
          f:[{key:'type', label:'Type', opts:[T('Acute', {lead:'acute'}, 'K11.21'), T('Recurrent', {lead:'acute recurrent'}, 'K11.22'), T('Chronic', {lead:'chronic'}, 'K11.23')]},
             {key:'gland', label:'Gland', opts:[T('Parotid', {pre:'parotid'}), T('Submandibular', {pre:'submandibular'})]}],
          drivers:['sialolith','sjogren','dehyd','anticholin']},
+  tmj:  {grp:'Head & neck', name:'Temporomandibular joint disorder', lat:true, code:'M26.60#',
+         f:[{key:'type', label:'Type', opts:[T('Myofascial pain', {n:'myofascial pain of the masticatory muscles'}, 'M79.11'),
+            T('Arthralgia', {n:'temporomandibular joint arthralgia'}, 'M26.62#'),
+            T('Disc displacement with reduction', {n:'temporomandibular joint disc displacement with reduction'}, 'M26.63#'),
+            T('Disc displacement without reduction', {n:'temporomandibular joint disc displacement without reduction'}, 'M26.63#'),
+            T('Degenerative arthritis', {n:'temporomandibular joint arthritis'}, 'M26.64#')]}],
+         drivers:['brux']},
 };
 // Contributing-only diagnoses (any diagnosis in the bank can also be a contributor)
 const EXTRA = {
@@ -5304,7 +5330,7 @@ const EXTRA = {
   etoh:{name:'Alcohol use'},                                obesity:{name:'Obesity', code:'E66.9'},
   uri:{name:'Upper respiratory infection', code:'J06.9'},   dental:{name:'Dental infection', code:'K04.7'},
   rm:{name:'Rhinitis medicamentosa'},                       nvc:{name:'Nasal valve collapse'},
-  tmj:{name:'Temporomandibular joint disorder', lat:true, code:{R:'M26.601', L:'M26.602', B:'M26.603'}},
+  brux:{name:'Sleep-related bruxism', code:'G47.63'},
   noise:{name:'Noise exposure', code:'Z77.122'},            ototox:{name:'Ototoxic medication exposure'},
   otoscl:{name:'Otosclerosis', lat:true, code:'H80.9#'},    hearingaid:{name:'Hearing aid use', code:'Z97.4'},
   swabs:{name:'Cotton-swab use'},                           headtrauma:{name:'Head trauma'},
@@ -5355,6 +5381,7 @@ const PLANS = {
   labyr:    {meds:[PRED_VN,ITS,MECLI,ONDAN,ABX_LAB], tests:[AUDIO,AUDIO_RPT,VNG,MRI_BRAIN,CT_TB], couns:[MOBIL,FALLS,DRIVE,STROKE_RET], ref:[R_VPT,R_AUD]},
   cough:    {meds:[OMEP,ALGIN,FLUT,IPRA,AZE,GABA,AMITRIP], tests:[LARYNGO,STROBE,CXR,PFT,PH,CT_SINUS,ALLERGY_T], ther:[SLN_BLOCK], couns:[CSUP,ACEI,REFLUX,SMOKE,VHYG], ref:[R_SLP_C,R_PULM,R_GI,R_ALLERGY]},
   clearing: {meds:[OMEP,ALGIN,FLUT,IPRA,SALINE,GUAI], tests:[LARYNGO,STROBE,ALLERGY_T,CT_SINUS], couns:[CLEAR_ALT,VHYG,REFLUX], ref:[R_SLP_CL,R_GI,R_ALLERGY]},
+  tmj:      {meds:[NAPROX,CYCLO,DICLO,AMITRIP], tests:[PANO,MRI_TMJ,AUDIO], ther:[JAW_EX,BOTOX], surg:[ARTHRO], couns:[SOFT_DIET,HEAT,JAW_HABITS,STRESS,SLEEPH], ref:[R_DENT_NG,R_PT_JAW,R_OMFS,R_BH_PAIN]},
 };
 
 /* =====================================================================
@@ -5547,7 +5574,7 @@ const INSTR_FOR = {
   snhl:['hearing','sudden'], chl:['hearing'], tinnitus:['tinnitus','hearing'], perf:['perf'], bppv:['bppv'], lpr:['reflux','voice','lhs'],
   dysphonia:['voice','mtd','reflux'], dysphagia:['swallow','reflux'], tonsil:['sorethroat','stones'], osa:['osa'], neckmass:['neck'],
   thyroid:['thyroid'], sial:['sial'], meniere:['meniere','hearing','tinnitus'], sscd:['thirdwindow'], neuritis:['vneuritis'], labyr:['vneuritis','hearing'],
-  cough:['lhs','reflux','rinses'], clearing:['lhs','reflux','voice','rinses'],
+  cough:['lhs','reflux','rinses'], clearing:['lhs','reflux','voice','rinses'], tmj:['tmj'],
 };
 for (const [id, D] of Object.entries(DXB)){ D.plan = PLANS[id] || {}; D.instr = INSTR_FOR[id] || []; }
 // Complaints to link when this runs on its own (on the combined sheet, the HPI's complaints are used instead)
@@ -5632,7 +5659,13 @@ const DISC = {
   "clearing:laryngeal-hypersensitivity": "We discussed that the throat clearing is attributed to laryngeal hypersensitivity, in which the sensory nerves of the larynx become hyperresponsive and generate persistent sensations of mucus, tickle, or a lump that prompt repeated clearing, often after a viral upper respiratory infection or ongoing irritation. Treatment combines behavioral therapy with a speech-language pathologist to replace clearing with less traumatic behaviors, management of contributing reflux or postnasal drainage, and, when needed, a neuromodulator such as gabapentin or amitriptyline. Most patients improve over several weeks to months.",
   "clearing:postnasal-drip": "We discussed that the throat clearing is driven by postnasal drainage from sinonasal inflammation, most often allergic or non-allergic rhinitis or chronic rhinosinusitis, in which mucus draining into the pharynx and larynx prompts frequent clearing. Treatment targets the underlying sinonasal condition with saline irrigation, an intranasal corticosteroid, and intranasal antihistamine or anticholinergic sprays, along with hydration and, when mucus is thick, a mucolytic. Symptoms typically improve within several weeks of consistent treatment.",
   "clearing:reflux-related": "We discussed that the throat clearing is likely related to laryngopharyngeal reflux, in which refluxed gastric contents irritate the larynx and produce a sensation of mucus or a lump that prompts clearing. Treatment combines dietary and behavioral reflux precautions with acid suppression for 8 to 12 weeks, sometimes with an alginate after meals, along with hydration and behavioral strategies to reduce clearing. Improvement typically takes two to three months.",
-  "clearing:habitual": "We discussed that habitual throat clearing persists as a learned behavior after the original irritant has resolved, and that each episode of clearing traumatizes the vocal folds and generates further irritation, perpetuating the cycle. Treatment is primarily behavioral, replacing clearing with a hard swallow, a sip of water, or gentle nasal breathing, often with the guidance of a speech-language pathologist, together with hydration and vocal hygiene. Most patients improve over several weeks with consistent practice."
+  "clearing:habitual": "We discussed that habitual throat clearing persists as a learned behavior after the original irritant has resolved, and that each episode of clearing traumatizes the vocal folds and generates further irritation, perpetuating the cycle. Treatment is primarily behavioral, replacing clearing with a hard swallow, a sip of water, or gentle nasal breathing, often with the guidance of a speech-language pathologist, together with hydration and vocal hygiene. Most patients improve over several weeks with consistent practice.",
+  "tmj": "We discussed that temporomandibular disorders encompass pain and dysfunction of the temporomandibular joint and the muscles of mastication, that they are a common cause of preauricular pain and referred otalgia, often with joint sounds, limited opening, or headache, and that they are frequently aggravated by bruxism, clenching, and stress. The diagnosis is clinical, based on tenderness of the joint or masticatory muscles, joint sounds, and mandibular range of motion, with imaging reserved for persistent or atypical cases. First-line management is conservative and effective for most patients, including a soft diet and jaw rest, moist heat, nonsteroidal anti-inflammatory medications, a short course of a muscle relaxant, jaw exercises, and an occlusal splint for nocturnal bruxism. Referral to physical therapy, dentistry, or oral and maxillofacial surgery is considered for symptoms that persist despite these measures. Most patients improve within weeks to months, although symptoms may recur during periods of stress.",
+  "tmj:myofascial-pain": "We discussed that myofascial pain of the masticatory muscles is the most common temporomandibular disorder, causing aching pain over the masseter and temporalis that may radiate to the ear and temple and is often worse with chewing, clenching, or on waking after nocturnal bruxism. The diagnosis is clinical, based on reproduction of the familiar pain with palpation of the masticatory muscles. Management is conservative, including a soft diet, moist heat, jaw stretching and relaxation exercises, nonsteroidal anti-inflammatory medications, a nightly muscle relaxant or low-dose tricyclic antidepressant, an occlusal splint for bruxism, and attention to stress and sleep, with physical therapy or botulinum toxin injection considered for refractory symptoms. Most patients improve substantially within weeks to months.",
+  "tmj:arthralgia": "We discussed that temporomandibular joint arthralgia is pain arising from the joint itself, which is tender to palpation and painful with jaw movement or loading, and is often related to overuse, parafunctional habits such as clenching, or minor trauma. Management is conservative, with jaw rest and a soft diet, nonsteroidal anti-inflammatory medications, moist heat or ice, and an occlusal splint for nocturnal clenching, and imaging and referral are considered when symptoms persist. Most patients improve within several weeks.",
+  "tmj:disc-displacement-with-reduction": "We discussed that the clicking reflects anterior displacement of the articular disc of the temporomandibular joint, which reduces as the mouth opens, producing the click, and returns to its displaced position on closing. Painless clicking alone is common and does not require treatment. When it is accompanied by pain, management is conservative, with a soft diet, jaw exercises, anti-inflammatory medications, and an occlusal splint, and we reviewed that intermittent catching or locking warrants reevaluation. Most patients do well with conservative management.",
+  "tmj:disc-displacement-without-reduction": "We discussed that the limited opening reflects displacement of the articular disc of the temporomandibular joint that does not reduce with opening (closed lock), which blocks translation of the condyle and causes restricted opening with deviation of the jaw toward the affected side. Many cases improve with conservative management, including anti-inflammatory medications, a soft diet, jaw stretching exercises, physical therapy, and an occlusal splint. MRI of the joint and arthrocentesis, performed by us or by oral and maxillofacial surgery, are considered for persistent limitation or pain, and most patients regain functional opening over time.",
+  "tmj:degenerative-arthritis": "We discussed that degenerative arthritis of the temporomandibular joint results from wear and remodeling of the articular surfaces, sometimes in the setting of a systemic inflammatory arthritis, and causes joint pain, crepitus, and stiffness. Imaging such as a panoramic radiograph, CT, or MRI characterizes the joint changes. Management is primarily conservative, with anti-inflammatory medications, a soft diet, jaw exercises, and an occlusal splint, with arthrocentesis, intra-articular injection, or referral to oral and maxillofacial surgery when symptoms persist, and evaluation for systemic inflammatory arthritis when suspected. Symptoms often stabilize over time."
   };
 DISC['sial:chronic'] = DISC['sial:recurrent'];
 
@@ -6187,6 +6220,17 @@ dx('Z96.22','Myringotomy tube(s) status','ear','minor');
 dx('M26.601','Right temporomandibular joint disorder, unspecified','ear','chronic',{lat:'R',fam:'M26.60'});
 dx('M26.602','Left temporomandibular joint disorder, unspecified','ear','chronic',{lat:'L',fam:'M26.60'});
 dx('M26.603','Bilateral temporomandibular joint disorder, unspecified','ear','chronic',{lat:'B',fam:'M26.60'});
+dx('M26.621','Arthralgia of right temporomandibular joint','ear','chronic',{lat:'R',fam:'M26.62'});
+dx('M26.622','Arthralgia of left temporomandibular joint','ear','chronic',{lat:'L',fam:'M26.62'});
+dx('M26.623','Arthralgia of bilateral temporomandibular joint','ear','chronic',{lat:'B',fam:'M26.62'});
+dx('M26.631','Articular disc disorder of right temporomandibular joint','ear','chronic',{lat:'R',fam:'M26.63'});
+dx('M26.632','Articular disc disorder of left temporomandibular joint','ear','chronic',{lat:'L',fam:'M26.63'});
+dx('M26.633','Articular disc disorder of bilateral temporomandibular joint','ear','chronic',{lat:'B',fam:'M26.63'});
+dx('M26.641','Arthritis of right temporomandibular joint','ear','chronic',{lat:'R',fam:'M26.64'});
+dx('M26.642','Arthritis of left temporomandibular joint','ear','chronic',{lat:'L',fam:'M26.64'});
+dx('M26.643','Arthritis of bilateral temporomandibular joint','ear','chronic',{lat:'B',fam:'M26.64'});
+dx('M79.11','Myalgia of mastication muscle','ear','chronic');
+dx('G47.63','Sleep related bruxism','ear','factor');
 dx('Z77.122','Contact with and (suspected) exposure to noise','ear','factor');
 dx('Z97.4','Presence of external hearing-aid','ear','factor');
 // Contributing conditions and status codes (used by the assessment & plan)
