@@ -1053,6 +1053,8 @@ TOOLS["hpi"] = function(document, getSelection){
                 sentence or clause; {oth:1} adds an "other" text box.  {or:1} joins a list with "or".
    when       : number + unit (3 weeks → "3 weeks ago"), a year (2019 → "in 2019"), or any text
    scale 1–10, num (small box, fmt), txt (free text), sx (each item: reports / denies)
+   ONLY('acu', 'acute', field or sentence): asked / written only when field 'acu' has that answer (one line of questioning
+   for acute and another for chronic, sharing the rest); the answer can be a list ('trig', ['uri', 'ear-infection'])
    ===================================================================== */
 const lower = s => s.replace(/^[A-Z](?=[a-z])/, c=>c.toLowerCase());   // "Oral steroids" → "oral steroids", keeps "URI"
 const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -1071,6 +1073,7 @@ const num   = (id, label, fmt, o={}) => ({id, label, type:'num', fmt, ...o});
 const txt   = (id, label, ph, o={}) => ({id, label, type:'txt', ph, ...o});
 const sx    = (id, label, items, o={}) => ({id, label, type:'sx', items, ...o});
 const plural = (n, w) => `${n} ${w}${n==='1' ? '' : 's'}`;
+const ONLY = (fid, val, x) => (x && typeof x==='object' && (x.type || x.c)) ? {...x, only:[fid, val]} : {only:[fid, val], S:x};
 
 const SIDES = ['Right=right-sided', 'Left=left-sided', 'Bilateral=bilateral'];
 const resp = () => one('resp', 'Response', ['No improvement', 'Partial=partial improvement', 'Resolved=resolution']);
@@ -1180,17 +1183,38 @@ const COMPLAINTS = {
     assoc:[['otalgia','otalgia'],['hearing loss','hl'],['dizziness','vertigo'],['facial weakness','facial'],['fever'],['headache']],
     hx:['earhx','earsurg','immuno']},
   aurfull: {name:'Aural fullness', opening:'aural fullness', subj:'The aural fullness',
-    f:[one('side','Side',SIDES), when('when'), one('onset','Onset',['Sudden','Gradual']), one('pattern','Pattern',['Constant','Intermittent','Episodic']),
+    // Acute: the triggering event and the course of the illness since. Chronic: pattern, triggers of flares, flying, ETDQ-7.
+    f:[one('acu','Acuity',['Acute','Chronic']), one('side','Side',SIDES), when('when'),
+       ONLY('acu','acute', many('trig','Triggered by',[D('Flight=air travel','(','descent on a flight from Denver'),'Diving=scuba diving',
+         D('URI=an upper respiratory infection','(','congestion and cough for a week'),'Sinus infection=a sinus infection','Ear infection=an ear infection',
+         'Allergy flare=an allergy flare','Altitude change=an altitude change','Nose blowing=forceful nose blowing'],
+         {none:'There was no identifiable triggering event.', noneLabel:'No trigger', oth:1})),
+       one('onset','Onset',['Sudden','Gradual']),
+       ONLY('acu','acute', sx('onsetsx','At onset',['sharp ear pain','a pop or tearing sensation','bloody ear drainage','sudden hearing loss','vertigo'], {lead:'At onset, the patient'})),
+       ONLY('trig',['uri','sinus-infection','ear-infection','allergy-flare'], one('ill','Illness now',['Resolved=has since resolved','Improving=is improving','Ongoing=is ongoing'])),
        one('course','Course',['Improving','Stable','Worsening']),
+       ONLY('acu','chronic', one('pattern','Pattern',['Constant','Intermittent','Episodic'])),
        many('char','Description',['Pressure','Plugged=a plugged sensation','Popping or crackling','Muffled sound']),
-       one('dur','Episodes last',['Seconds','Minutes','Hours','Days']),
-       many('worse','Worse with',['Flying','Altitude changes','Diving','Colds=upper respiratory infections','Allergy season','Lying down','Exercise'], {oth:1}),
+       ONLY('acu','chronic', one('dur','Episodes last',['Seconds','Minutes','Hours','Days'])),
+       ONLY('acu','chronic', many('worse','Worse with',['Flying','Altitude changes','Diving','Colds=upper respiratory infections','Allergy season','Lying down','Exercise'], {oth:1})),
        many('relief','Relieved by',['Swallowing','Yawning','Valsalva=autoinflation','Decongestants','Lying down'], {none:'is not relieved by swallowing, yawning, or autoinflation'}),
-       many('tx','Treatments tried',[D('Intranasal steroid=an intranasal steroid','(','fluticasone for 2 months'),'Decongestants','Antihistamines','Autoinflation device=an autoinflation device', D('PE tubes','(','2024'),'ET balloon dilation=Eustachian tube balloon dilation'], {none:'No treatments have been tried.', oth:1}), resp(),
-       num('etdq','ETDQ-7', v=>v, {suf:'/49'})],
-    s:[{s:'@S', c:['is {side}','began {when}','was {onset} in onset']}, {s:'@S', c:['is {pattern}','has been {course}','is described as {char}']},
-       'Episodes last {dur}.', {s:'@S', c:['is worse with {worse}','is relieved by {relief}']}, 'Treatments tried include {tx}[, with {resp}].', 'The ETDQ-7 is {etdq}.'],
-    assoc:[['hearing loss','hl'],['tinnitus','tinnitus'],['autophony','autophony'],['dizziness','vertigo'],['otalgia','otalgia'],['otorrhea','otorrhea'],['nasal congestion','obstruct'],['postnasal drip'],['jaw pain or clicking']],
+       one('pop','Ear popping',['Can pop=The patient is able to pop their ears.','With difficulty=The patient is able to pop their ears only with difficulty.','Cannot pop=The patient is unable to pop their ears.']),
+       ONLY('acu','chronic', one('fly','Flying',['Painful=Flying causes ear pain or prolonged fullness.','Tolerated=Flying is well tolerated.','Avoids=The patient avoids flying because of ear symptoms.','Does not fly=The patient does not fly.'])),
+       many('tx','Treatments tried',[D('Intranasal steroid=an intranasal steroid','(','fluticasone for 2 months'),'Decongestants','Antihistamines', D('Antibiotics','(','amoxicillin for 10 days'),
+         'Autoinflation device=an autoinflation device', D('PE tubes','(','2024'),'ET balloon dilation=Eustachian tube balloon dilation'], {none:'No treatments have been tried.', oth:1}), resp(),
+       ONLY('acu','acute', many('prior','Prior episodes',[D('Similar episodes=similar prior episodes','(','after flights, each resolving within a week')], {none:'This is the first episode.', noneLabel:'First episode'})),
+       ONLY('acu','acute', txt('upc','Upcoming travel','e.g. a flight on 12/20', {none:'There is no upcoming air travel or diving.'})),
+       ONLY('acu','chronic', num('etdq','ETDQ-7', v=>v, {suf:'/49'}))],
+    s:[{s:'@S', c:['is {side}', g=>{ const w = g.t('when'), tr = g.t('trig'), ask = g.ask && g.vis('trig') && !g.none('trig');
+          if (!w && !tr) return g.ask ? 'began ***' : null;
+          return 'began' + (w ? ' ' + w : g.ask ? ' ***' : '') + (tr ? ' after ' + tr : ask ? ' after ***' : ''); }, 'was {onset} in onset']},
+       ONLY('acu','acute', g=>g.none('trig') ? 'There was no identifiable triggering event.' : null),
+       ONLY('acu','acute', '#onsetsx'), 'The preceding illness {ill}.',
+       {s:'@S', c:['is {pattern}','has been {course}','is described as {char}']},
+       ONLY('acu','chronic', 'Episodes last {dur}.'), {s:'@S', c:['is worse with {worse}','is relieved by {relief}']}, '#pop', ONLY('acu','chronic', '#fly'),
+       'Treatments tried include {tx}[, with {resp}].', ONLY('acu','acute', 'There have been {prior}.'), ONLY('acu','acute', 'Upcoming plans include {upc}.'),
+       ONLY('acu','chronic', 'The ETDQ-7 is {etdq}.')],
+    assoc:[['hearing loss','hl'],['tinnitus','tinnitus'],['autophony','autophony'],['dizziness','vertigo'],['otalgia','otalgia'],['otorrhea','otorrhea'],['fever'],['nasal congestion','obstruct'],['postnasal drip'],['jaw pain or clicking']],
     hx:['allergy','earhx','earsurg','trauma','nosesurg']},
   autophony: {name:'Autophony', opening:'autophony', subj:'The autophony',
     f:[one('side','Side',SIDES), when('when'), one('pattern','Pattern',['Constant','Intermittent']), one('course','Course',['Improving','Stable','Worsening']),
@@ -1451,7 +1475,7 @@ const COMPLAINTS = {
 const ABBR = {
   hl:         {f:['side','when','onset','course'], s:[{s:'@S', c:['is {side}','began {when}','was {onset} in onset','has been {course}']}]},
   tinnitus:   {f:['side','when','pattern','puls'], s:[{s:'@S', c:['is {side}','began {when}','is {pattern,puls}']}]},
-  aurfull:    {f:['side','when','pattern','relief'], s:[{s:'@S', c:['is {side}','began {when}','is {pattern}','is relieved by {relief}']}]},
+  aurfull:    {f:['acu','side','when','trig','pattern','relief'], s:[{s:'@S', c:['is {side}','began {when}[ after {trig}]','is {pattern}','is relieved by {relief}']}]},
   autophony:  {f:['side','when','pattern','heard','pos'], s:[{s:'@S', c:['is {side}','began {when}','is {pattern}']}, 'The patient hears {heard} abnormally loudly.', '#pos']},
   otalgia:    {f:['side','when','course','sev'], s:[{s:'@S', c:['is {side}','began {when}','is {course}','is rated {sev}']}]},
   otorrhea:   {f:['side','when','freq','char'], s:[{s:'@S', c:['is {side}','began {when}','{freq}']}, {s:'The drainage', c:['is {char}']}]},
@@ -1492,9 +1516,12 @@ const FACTS = {
   tinnitus: {pres:[g=>`${['right','left','bilateral'].includes(g.sel('side')[0]) ? g.t('side')+' ' : ''}${g.sel('puls')[0]==='pulsatile' ? 'pulsatile ' : ''}tinnitus`],
     f:['{pattern,puls,sev} tinnitus', 'tinnitus beginning {when}', 'tinnitus described as {char}',
        {t:'tinnitus affecting {impact}', neg:'an effect on sleep, concentration, or mood'}, {t:'tinnitus modified by {mod}', neg:'modifying factors'}]},
-  aurfull: {pres:['[{side} ]aural fullness'],
+  aurfull: {pres:['[{acu} ][{side} ]aural fullness'],
     f:['{pattern} aural fullness', 'aural fullness beginning {when}', '{course} aural fullness', 'aural fullness described as {char}', 'episodes lasting {dur}',
-       'aural fullness worse with {worse}', {t:'relief with {relief}', neg:'relief with swallowing, yawning, or autoinflation'}, '{resp} with {tx}', 'an ETDQ-7 score of {etdq}']},
+       'aural fullness worse with {worse}', {t:'relief with {relief}', neg:'relief with swallowing, yawning, or autoinflation'}, '{resp} with {tx}', 'an ETDQ-7 score of {etdq}',
+       {t:'onset after {trig}', neg:'an identifiable triggering event'}, {t:'{prior}', neg:'prior episodes'},
+       g=>pick(g, 'pop', {'can-pop':'ability to pop the ears', 'with-difficulty':'difficulty popping the ears', 'cannot-pop':'inability to pop the ears'}),
+       g=>pick(g, 'fly', {painful:'ear pain or prolonged fullness with flying', avoids:'avoidance of flying because of ear symptoms'})]},
   autophony: {pres:['[{side} ]autophony'],
     f:['{pattern} autophony', 'autophony beginning {when}', 'abnormally loud perception of {heard}',
        g=>pick(g, 'pos', {'better-lying-down':'improvement when lying down or with the head down', 'not-positional':N('positional improvement')}),
@@ -1638,6 +1665,15 @@ const NONE = Symbol('none');
 const FMAPS = new Map();
 const fmap = fields => { if (!FMAPS.has(fields)) FMAPS.set(fields, Object.fromEntries(fields.map(f=>[f.id, f]))); return FMAPS.get(fields); };
 const mkctx = (ns, fields) => ({ns, F: fmap(fields), ask});
+const nsFields = ns => fmap(ns[0]==='@' ? SHARED[ns.slice(1)].f : COMPLAINTS[ns].f);
+function onlyOK(ns, only){   // the controlling field must itself be shown, and have one of the answers
+  if (!only) return true;
+  const [fid, val] = only, ctl = nsFields(ns)[fid];
+  if (ctl?.only && !onlyOK(ns, ctl.only)) return false;
+  const sel = V[`${ns}.${fid}`]?.sel || [];
+  return [].concat(val).some(x=>sel.includes(x));
+}
+const hiddenF = (ctx, id) => !onlyOK(ctx.ns, ctx.F[id]?.only);   // a field for the other line of questioning
 function detOf(o, v, askMode){
   if (!o.det) return '';
   const pre = o.det.pre;
@@ -1661,6 +1697,7 @@ function whenText(v){
 // A field's answer as a list of phrases, NONE, or null (unanswered)
 function items(ctx, id){
   const F = ctx.F[id]; if (!F){ console.warn('unknown field', ctx.ns, id); return null; }
+  if (hiddenF(ctx, id)) return null;
   const v = V[`${ctx.ns}.${id}`];
   if (v?.none) return NONE;
   switch (F.type){
@@ -1676,6 +1713,7 @@ function fillReq(str, ctx){
   let missing = false;
   const out = str.replace(/\{([\w,]+)\}/g, (_, ids) => {
     const list = ids.split(','), all = [];
+    if (list.some(id=>hiddenF(ctx, id))){ missing = true; return ''; }
     for (const id of list){ const r = items(ctx, id); if (r && r!==NONE) all.push(...r); }
     if (!all.length){ if (ctx.ask) return '***'; missing = true; return ''; }
     return list.length===1 && ctx.F[list[0]].or ? orJoin(all) : listJoin(all);
@@ -1696,14 +1734,18 @@ function sxSentence(list, stateOf, lead='The patient', assoc=false){
   return s || null;
 }
 function gApi(ctx){
-  return {ask: ctx.ask, fill: t => fill(t, ctx), sel: id => V[`${ctx.ns}.${id}`]?.sel || [],
+  return {ask: ctx.ask, fill: t => fill(t, ctx), sel: id => hiddenF(ctx, id) ? [] : V[`${ctx.ns}.${id}`]?.sel || [],
+          vis: id => !hiddenF(ctx, id), none: id => !hiddenF(ctx, id) && !!V[`${ctx.ns}.${id}`]?.none,
           t: id => { const r = items(ctx, id); return r && r!==NONE ? listJoin(r) : null; }};
 }
 function renderSentence(S, ctx){
+  if (S && S.only && !onlyOK(ctx.ns, S.only)) return null;
+  if (S && S.only && 'S' in S) return renderSentence(S.S, ctx);
   if (typeof S==='function') return S(gApi(ctx));
   if (typeof S==='string'){
     if (S[0]!=='#') return fill(S, ctx);
     const id = S.slice(1), F = ctx.F[id], v = V[`${ctx.ns}.${id}`];
+    if (hiddenF(ctx, id)) return null;
     if (F.type==='sx') return sxSentence(F.items, it=>V[`${ctx.ns}.${id}:${slug(it)}`], F.lead);
     if (v?.none) return F.none;
     const o = F.opts.find(o=>v?.sel?.includes(o.id));
@@ -1798,7 +1840,7 @@ function hpiPresenting(){
 function hpiFindings(){
   const out = [], seen = new Set(), add = (id, text, neg, grp) => { const k = (neg ? '-' : '+') + text;   // each finding once
     if (!seen.has(k)){ seen.add(k); out.push({id, text, neg, src:'HPI', grp}); } };
-  const sxOf = (ns, fields, grp) => { for (const F of fields.filter(F=>F.type==='sx')) for (const it of F.items){ const s = V[`${ns}.${F.id}:${slug(it)}`]; if (s) add(`hpi:${ns}.${F.id}:${slug(it)}`, it, s==='-', grp); } };
+  const sxOf = (ns, fields, grp) => { for (const F of fields.filter(F=>F.type==='sx' && onlyOK(ns, F.only))) for (const it of F.items){ const s = V[`${ns}.${F.id}:${slug(it)}`]; if (s) add(`hpi:${ns}.${F.id}:${slug(it)}`, it, s==='-', grp); } };
   for (const L of layout()){
     const C = COMPLAINTS[L.id], ctx = factCtx(L.id, C.f), g = factApi(ctx, C.f), grp = L.sub ? capF(L.label) : C.name;
     presOf(L.id).forEach((t, i)=>add(`hpi:${L.id}:p${i}`, t, false, grp));
@@ -1824,6 +1866,7 @@ function sxChip(key, item, opens=false){
 const denyBtn = gid => `<button class="deny" data-deny="${gid}" title="Mark every symptom not yet answered as denied">Deny rest</button>`;
 const row = (label, html) => `<div class="frow"><span class="fl">${esc(label)}</span><div class="fc">${html}</div></div>`;
 function fieldHTML(F, ns){
+  if (!onlyOK(ns, F.only)) return '';
   const key = `${ns}.${F.id}`, v = V[key] || {}; FREG[key] = F;
   const noneChip = () => F.none ? chip('none' + (v.none ? ' on' : ''), `data-o="${key}|__none"`, F.noneLabel || 'None') : '';
   let c = '';
@@ -3494,7 +3537,8 @@ document.addEventListener('click', e=>{
     const adding = !selected.includes(id);
     selected = adding ? [...selected, id] : selected.filter(x=>x!==id);
     if (adding) openSec = id; else if (openSec===id) openSec = null;
-    renderComplaints(); render(); if (adding) applyOpen(true); return;
+    renderComplaints(); render(); if (adding) applyOpen(!cdef(id).subs);   // an umbrella (General otology) stays put so its sub-complaints can be picked
+    return;
   }
   if (t.closest('[data-deselect]')){ const id=t.closest('[data-deselect]').dataset.deselect; selected=selected.filter(x=>x!==id); if (openSec===id) openSec=null; renderComplaints(); render(); return; }
   if (t.closest('[data-collapse]') && !t.closest('button')){
