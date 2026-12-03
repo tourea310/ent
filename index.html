@@ -4090,8 +4090,8 @@ const LAR_SECTIONS = [
       comps:[
         {id:'muc', label:'Mucosa', kind:'adj', noun:'mucosa', num:'mass', chips:[aj('edem','Edematous',['hp']), aj('ery','Erythematous',['hp']), aj('pale','Pale',['hp']), aj('crust','Crusted',['hp']), aj('atro','Atrophic',['hp'])]},
         ENT('Masses / lesions', NASAL_TYPES, NASAL_SITES, {lk:['ml'], la:['mlo']}),
-        {id:'sec', label:'Secretions', kind:'pick', single:1, chips:[ch('thick','Thick mucoid','thick mucoid secretions',['sec'],1), ch('pur','Purulent','purulent secretions',['sec'],1),
-          ch('clear','Copious clear','copious clear secretions',['sec'],1), ch('blood','Blood / clot','blood/clot',['sec'])]},
+        {id:'sec', label:'Secretions', kind:'pick', single:1, chips:[ch('mucoid','Clear mucoid','clear mucoid secretions',['sec'],1), ch('watery','Clear watery','clear watery secretions',['sec'],1),
+          ch('pur','Purulent','purulent secretions',['sec'],1), ch('blood','Blood / clot','blood/clot',['sec'])]},
       ],
       rest:a=>{ const neg = a.has('ml') ? 'no masses or lesions' : a.has('mlo') ? 'no other masses or lesions' : '';
         const first = a.has('hp') ? `the mucosa is otherwise healthy and pink${neg ? ', with '+neg : ''}` : neg;
