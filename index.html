@@ -603,6 +603,12 @@ aside{top:calc(var(--shell-h) + 56px)}</style>
   .mini.x{border-color:transparent;background:transparent;color:var(--muted);padding:0 4px}
   .mini.x:hover{color:#c0392b}
   .chip.rba{font-size:11.5px;padding:1px 8px}
+  .pgt{border:0;background:none;padding:4px 0 0;margin:0;text-align:left;justify-self:start;font-size:12px;color:var(--muted);border-radius:0}
+  .pgt:hover,.pgs:hover{color:var(--accent)}
+  .pgs{border:0;background:none;padding:3px 0;font-size:12px;color:var(--muted);text-align:left;border-radius:0}
+  .pgs b{font-weight:600;color:var(--ink)}
+  .pinc{font-size:12px;color:var(--muted)}
+  .pli .pdet.long{max-width:none;resize:vertical;font:inherit;font-size:12.5px;line-height:1.35}
   .itext{white-space:pre-wrap;word-break:break-word;font:12.5px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 14px;max-height:420px;overflow:auto}
   .ifills{display:flex;flex-direction:column;gap:3px;margin-bottom:8px}
   .ifills .det span{min-width:180px}
@@ -4930,6 +4936,15 @@ const P = (spec, det='', ph='') => { const i = spec.indexOf('='), label = i<0 ? 
 // lat: the diagnosis's side goes on it ("right tympanoplasty"), at % when the wording has one ("excisional biopsy of the % neck mass").
 // rn: wording in the R/B/A paragraph when it differs from the plan line. t or rn can be a function of the diagnosis.
 const SX = (spec, key, o={}) => ({...P(spec, '', 'e.g. scheduled; or patient will consider'), surg:true, rba: RBA[key], ...o});
+// Counseling: C('Label=topic', 'what it covered'). Prints "Education provided on <topic>, including <what it covered>."
+const C = (spec, det='', ph='') => ({...P(spec, det, ph), couns:true});
+// ON(item): checked when the diagnosis is added. IF(item, ids…): shown only with one of these as a contributing diagnosis,
+// another diagnosis in the note, or a choice on this diagnosis (e.g. 'patulous'). UNLESS(item, ids…): hidden with any of them.
+const assocIds = it => new Set([...it.con.map(c=>c.id), ...list.filter(x=>x!==it && !x.custom).map(x=>x.id), ...Object.values(it.f).flat()]);
+const ON = p => ({...p, on:true});
+const IF = (p, ...ids) => ({...p, when: it => { const s = assocIds(it); return ids.some(i=>s.has(i)); }});
+const UNLESS = (p, ...ids) => ({...p, when: it => { const s = assocIds(it); return !ids.some(i=>s.has(i)); }});
+const RHIN = ['ar','nar'], REFL = ['lpr','reflux-related'], UPPER = ['ar','nar','pnd','crs','upper-airway-cough-syndrome','postnasal-drip'];
 const T = (label, w, code) => ({id: slug(label), label, w, ...(code!==undefined ? {code} : {})});
 const SIDES = [['R','Right','right'],['L','Left','left'],['B','Bilateral','bilateral']];
 
@@ -4981,7 +4996,7 @@ const RBA_GENERIC = 'We discussed the risks, benefits, and alternatives of {p}. 
    PLAN BANK
    ===================================================================== */
 // Medications (default dosing is pre-filled and editable)
-const FLUT = P('Fluticasone=fluticasone nasal spray','2 sprays each nostril daily');
+const FLUT = P('Fluticasone=fluticasone nasal spray','1 spray each nostril twice daily');
 const AZE = P('Azelastine=azelastine nasal spray','2 sprays each nostril twice daily');
 const AZE_FLUT = P('Azelastine-fluticasone=azelastine-fluticasone nasal spray','1 spray each nostril twice daily');
 const XHANCE = P('Fluticasone EDS=fluticasone exhalation delivery system (Xhance)','1 spray each nostril twice daily');
@@ -4989,10 +5004,12 @@ const ORAL_AH = P('Oral antihistamine=cetirizine','10 mg daily');
 const MONTE = P('Montelukast=montelukast','10 mg nightly');
 const EYE = P('Allergy eye drops=olopatadine eye drops','1 drop in each eye daily');
 const SALINE = P('Saline irrigation=saline irrigation','twice daily');
+const NSS = P('Saline spray=nasal saline spray','twice daily');
 const BUDES = P('Budesonide irrigation=budesonide irrigation','0.5 mg in 240 mL saline twice daily');
 const IPRA = P('Ipratropium=ipratropium 0.03% nasal spray','2 sprays each nostril three times daily');
 const OXY = P('Oxymetazoline=oxymetazoline nasal spray','2 sprays each nostril twice daily for no more than 3 days');
-const PSEUDO = P('Oral decongestant=pseudoephedrine','60 mg every 6 hours as needed, short term');
+const OXY_FLY = P('Oxymetazoline (flights)=oxymetazoline nasal spray','2 sprays each nostril 15 to 30 minutes before each descent when flying');
+const PSEUDO = P('Pseudoephedrine=pseudoephedrine','60 mg every 6 hours as needed for 3 days');
 const AUG = P('Amoxicillin-clavulanate=amoxicillin-clavulanate','875 mg twice daily for 7 days');
 const DOXY_ARS = P('Doxycycline=doxycycline','100 mg twice daily for 5 to 7 days');
 const DOXY = P('Doxycycline=doxycycline','100 mg daily for 3 weeks');
@@ -5038,6 +5055,7 @@ const TYMP = P('Tympanometry=tympanometry');
 const NE = P('Nasal endoscopy=nasal endoscopy','', 'e.g. performed today');
 const LARYNGO = P('Laryngoscopy=flexible laryngoscopy','', 'e.g. performed today');
 const CT_SINUS = P('CT sinuses=CT of the sinuses without contrast');
+const MRI_FON = P('MRI face, orbits, neck=MRI of the face, orbits, and neck with contrast','', 'e.g. to evaluate the nasopharynx');
 const CT_NECK = P('CT neck=CT of the neck with contrast');
 const CT_NC = P('CT neck and chest=CT of the neck and chest with contrast');
 const CT_TB = P('CT temporal bones=CT of the temporal bones without contrast');
@@ -5127,57 +5145,59 @@ const VNS = SX('Vestibular nerve section=vestibular nerve section', 'VNS', {lat:
 const SCD = SX('Canal dehiscence repair=superior semicircular canal dehiscence repair', 'SCD', {lat:true});
 const RWR = SX('Round window reinforcement=round window reinforcement', 'RWR', {lat:true});
 const ARTHRO = SX('TMJ arthrocentesis=temporomandibular joint arthrocentesis', 'ARTHRO', {lat:true});
-// Counseling
-const ENV = P('Allergen avoidance=allergen avoidance and environmental controls');
-const TRIG = P('Trigger avoidance=avoidance of irritant triggers');
-const STOP_DEC = P('Stop decongestant spray=stopping topical decongestant spray');
-const TECH = P('Spray technique=nasal spray technique','', 'e.g. aim away from the septum');
-const IRR_TECH = P('Irrigation technique=saline irrigation technique');
-const HUMID = P('Humidification=bedside humidifier');
-const PRESS = P('Nosebleed first aid=nosebleed first aid','firm pressure on the soft nose for 15 minutes, leaning forward');
-const NSAID = P('Avoid NSAIDs=avoiding NSAIDs and aspirin when possible');
-const ANTICOAG = P('Blood thinner review=review of anticoagulant or antiplatelet therapy with the prescribing physician');
-const BP = P('Blood pressure=blood pressure control');
-const VALSALVA = P('Autoinflation=autoinflation','', 'e.g. Valsalva or nasal balloon');
-const FLIGHT = P('Air travel precautions=air travel precautions');
-const WATCH = P('Watchful waiting=watchful waiting','', 'e.g. 3 months');
-const DRY = P('Dry ear precautions=dry ear precautions');
-const SWABS = P('No cotton swabs=avoiding cotton swabs');
-const HP = P('Hearing protection=hearing protection');
-const COMM = P('Communication strategies=communication strategies');
-const SOUND = P('Sound therapy=sound therapy');
-const TIN_ED = P('Tinnitus education=tinnitus education and reassurance');
-const FALLS = P('Fall precautions=fall precautions');
-const RECUR = P('Recurrence=recurrence and when to return');
-const REFLUX = P('Reflux precautions=reflux precautions','', 'e.g. avoid late meals, elevate the head of the bed');
-const WEIGHT = P('Weight loss=weight loss');
-const SMOKE = P('Smoking cessation=smoking cessation');
-const VHYG = P('Vocal hygiene=vocal hygiene and hydration');
-const VREST = P('Voice rest=voice rest','', 'e.g. for 1 week');
-const INHAL = P('Inhaler rinse=rinsing the mouth after inhaled corticosteroids');
-const DIET = P('Swallow precautions=swallowing precautions','', 'e.g. small bites, upright posture');
-const SLEEPH = P('Sleep hygiene=sleep hygiene');
-const ETOH_SED = P('Avoid alcohol and sedatives=avoiding alcohol and sedatives before bed');
-const DROWSY = P('Drowsy driving=drowsy driving precautions');
-const RETURN = P('Return precautions=return precautions','', 'e.g. fever, worsening swelling, visual changes');
-const GARGLE = P('Salt-water gargles=salt-water gargles');
-const ORAL_HYG = P('Oral hygiene=oral hygiene');
-const DRYMED = P('Drying medications=review of drying medications');
-const LOW_SALT = P('Low-salt diet=dietary sodium restriction','', 'e.g. 1,500 to 2,000 mg daily');
-const CAFF = P('Limit caffeine and alcohol=limiting caffeine and alcohol');
-const DIARY = P('Vertigo diary=vertigo diary');
-const DRIVE = P('Driving safety=driving safety during vertigo');
-const MOBIL = P('Early mobilization=early mobilization, limiting vestibular suppressants to a few days');
-const STROKE_RET = P('Neurologic return precautions=return precautions for new neurologic symptoms','', 'e.g. weakness, slurred speech, double vision');
-const AVOID_TRIG = P('Avoid triggers=avoiding loud noise and straining when they provoke symptoms');
-const CSUP = P('Cough suppression=cough suppression strategies','', 'e.g. hard swallow, sips of water, nasal breathing');
-const CLEAR_ALT = P('Clearing alternatives=alternatives to throat clearing','', 'e.g. hard swallow, sips of water');
-const ACEI = P('ACE inhibitor review=review of ACE inhibitor therapy with the prescribing physician');
-const LSPASM = P('Laryngospasm breathing=laryngospasm rescue breathing','', 'e.g. sniff in through the nose, exhale through pursed lips');
-const SOFT_DIET = P('Soft diet and jaw rest=soft diet and jaw rest');
-const JAW_HABITS = P('Avoid jaw strain=avoiding gum chewing, clenching, nail biting, and wide opening');
-const HEAT = P('Moist heat=moist heat or ice to the jaw');
-const STRESS = P('Stress management=stress management');
+// Counseling: "Education provided on <topic>, including <details>" (details are pre-filled and editable)
+const ENV = C('Allergen avoidance=allergen avoidance', 'dust mite covers for the bedding, washing bedding weekly in hot water, keeping pets out of the bedroom, and closing windows on high pollen days');
+const TRIG = C('Trigger avoidance=irritant triggers', 'avoiding smoke, strong odors, and perfumes, and limiting abrupt temperature changes');
+const STOP_DEC = C('Stop decongestant spray=stopping topical decongestant sprays', 'stopping one nostril at a time while using an intranasal corticosteroid, and expected rebound congestion for 1 to 2 weeks');
+const TECH = C('Spray technique=nasal spray technique', 'aiming toward the outer wall of the nostril, away from the septum, and sniffing gently');
+const IRR_TECH = C('Irrigation technique=saline irrigation technique', 'using distilled or previously boiled water, irrigating before medicated sprays, and cleaning the bottle regularly');
+const HUMID = C('Humidification=humidification', 'a bedside cool-mist humidifier at night, cleaned regularly');
+const PRESS = C('Nosebleed first aid=nosebleed first aid', 'leaning forward, firm pressure on the soft part of the nose for 15 minutes without releasing, and emergency care if bleeding persists');
+const NSAID = C('Avoid NSAIDs=avoiding NSAIDs and aspirin', 'using acetaminophen for pain instead, and not stopping prescribed aspirin without first discussing it with the prescribing physician');
+const ANTICOAG = C('Blood thinner review=anticoagulant and antiplatelet therapy', 'not stopping these medications without first discussing it with the prescribing physician');
+const BP = C('Blood pressure=blood pressure control', 'home monitoring and follow-up with primary care');
+const VALSALVA = C('Autoinflation=autoinflation techniques', 'gentle Valsalva, the Toynbee maneuver (swallowing with the nose pinched), and nasal balloon autoinflation (e.g. Otovent) 2 to 3 times daily, never forcefully');
+const FLIGHT = C('Air travel precautions=air travel precautions', 'oxymetazoline 15 to 30 minutes before descent, staying awake and swallowing or chewing gum during descent, gentle autoinflation, pressure-regulating earplugs, and postponing flights during an active upper respiratory infection when possible');
+const PATUL = C('Patulous Eustachian tube=patulous Eustachian tube', 'hydration, avoiding decongestants, and relief by lying down or lowering the head');
+const WATCH = C('Watchful waiting=watchful waiting', 'expected resolution of most effusions within 3 months, with repeat audiometry if persistent');
+const DRY = C('Dry ear precautions=dry ear precautions', 'a cotton ball coated with petroleum jelly in the ear when showering, and no swimming until cleared');
+const SWABS = C('No cotton swabs=ear canal care', 'avoiding cotton swabs and other objects in the ear canal');
+const HP = C('Hearing protection=hearing protection', 'earplugs or earmuffs around loud noise such as power tools, concerts, and firearms, and limiting headphone volume');
+const COMM = C('Communication strategies=communication strategies', 'facing the speaker, reducing background noise, and asking others to rephrase rather than repeat');
+const SOUND = C('Sound therapy=sound therapy', 'low-level background sound such as a fan or white noise, especially at bedtime');
+const TIN_ED = C('Tinnitus education=tinnitus', 'its frequent association with hearing loss, that it rarely signals serious disease, and that distress usually lessens with habituation');
+const FALLS = C('Fall precautions=fall precautions', 'rising slowly, using night lights, removing trip hazards, and holding support when dizzy');
+const RECUR = C('Recurrence=BPPV recurrence', 'that it is common and is treated with repeat repositioning');
+const REFLUX = C('Reflux precautions=reflux precautions', 'no meals within 3 hours of bedtime, elevating the head of the bed, and limiting caffeine, alcohol, carbonated drinks, and fatty, spicy, or acidic foods');
+const WEIGHT = C('Weight loss=weight loss', 'diet, exercise, and medical weight management options');
+const SMOKE = C('Smoking cessation=smoking cessation', 'nicotine replacement and cessation resources such as 1-800-QUIT-NOW');
+const VHYG = C('Vocal hygiene=vocal hygiene', 'hydration, limiting caffeine and alcohol, avoiding yelling, whispering, and talking over noise, and resting the voice when fatigued');
+const VREST = C('Voice rest=voice rest', 'limited voice use for 1 week and avoiding whispering');
+const INHAL = C('Inhaler rinse=inhaled corticosteroid use', 'rinsing and gargling after each use and using a spacer');
+const DIET = C('Swallow precautions=swallowing precautions', 'small bites and sips, eating slowly while upright, and staying upright for 30 minutes after meals');
+const SLEEPH = C('Sleep hygiene=sleep hygiene', 'a regular sleep schedule and avoiding screens, caffeine, and alcohol before bed');
+const ETOH_SED = C('Avoid alcohol and sedatives=alcohol and sedatives', 'avoiding them in the hours before bed, as they worsen airway collapse');
+const DROWSY = C('Drowsy driving=drowsy driving', 'not driving when sleepy');
+const RETURN_ARS = C('Return precautions=return precautions', 'seeking care for high fever, severe headache, swelling or redness around the eye, vision changes, or confusion');
+const RETURN_NECK = C('Return precautions=return precautions', 'seeking care for rapid growth, fever, or difficulty breathing or swallowing');
+const GARGLE = C('Salt-water gargles=salt-water gargles', 'half a teaspoon of salt in a cup of warm water several times daily');
+const ORAL_HYG = C('Oral hygiene=oral hygiene', 'brushing twice daily, flossing, and rinsing after meals');
+const DRYMED = C('Drying medications=drying medications', 'reviewing antihistamines, anticholinergics, and diuretics with the prescribing physician');
+const LOW_SALT = C('Low-salt diet=dietary sodium restriction', 'a goal of 1,500 to 2,000 mg daily and limiting processed and restaurant foods');
+const CAFF = C('Limit caffeine and alcohol=caffeine and alcohol', 'limiting both, as they can trigger attacks');
+const DIARY = C('Vertigo diary=a vertigo diary', 'recording each attack, its duration, associated ear symptoms, and possible triggers');
+const DRIVE = C('Driving safety=driving safety', 'not driving while dizzy or when an attack may be starting');
+const MOBIL = C('Early mobilization=early mobilization', 'resuming normal activity as tolerated and limiting vestibular suppressants to a few days to allow compensation');
+const STROKE_RET = C('Neurologic return precautions=neurologic return precautions', 'seeking emergency care for new weakness, numbness, slurred speech, double vision, or difficulty walking');
+const AVOID_TRIG = C('Avoid triggers=symptom triggers', 'avoiding loud noise and straining when they provoke symptoms');
+const CSUP = C('Cough suppression=cough suppression strategies', 'a hard swallow, sips of water, and nasal or pursed-lip breathing at the first urge to cough');
+const CLEAR_ALT = C('Clearing alternatives=alternatives to throat clearing', 'a hard swallow, sips of water, or humming in place of clearing');
+const ACEI = C('ACE inhibitor review=ACE inhibitor-associated cough', 'discussing an alternative, such as an angiotensin receptor blocker, with the prescribing physician, and that cough may take up to 3 months to resolve after stopping');
+const LSPASM = C('Laryngospasm breathing=laryngospasm', 'sniffing in through the nose and exhaling through pursed lips during an episode, and that episodes are brief and self-limited');
+const SOFT_DIET = C('Soft diet and jaw rest=soft diet and jaw rest', 'avoiding hard or chewy foods, cutting food into small pieces, and limiting wide opening');
+const JAW_HABITS = C('Avoid jaw strain=jaw habits', 'avoiding gum chewing, clenching, and nail biting, and keeping the teeth apart with the jaw relaxed at rest');
+const HEAT = C('Moist heat=heat and ice therapy', 'moist heat or ice to the jaw for 15 to 20 minutes several times daily');
+const STRESS = C('Stress management=stress management', 'relaxation and breathing techniques');
 // Referrals
 const R_ALLERGY = P('Allergy=allergy referral');
 const R_AUD = P('Audiology=audiology referral for hearing aid evaluation');
@@ -5201,9 +5221,9 @@ const R_PT_JAW = P('Physical therapy=physical therapy referral for temporomandib
 const R_OMFS = P('Oral surgery=oral and maxillofacial surgery referral');
 const R_BH_PAIN = P('Behavioral health=behavioral health referral','', 'e.g. for chronic pain or stress management');
 
-// [key, heading, noun for "+ add a …"]
-const PLAN_GROUPS = [['meds','Medications','medication'],['tests','Imaging & testing','test'],['ther','Office procedures & therapies','procedure'],
-  ['surg','Surgery','surgery'],['couns','Counseling','counseling point'],['ref','Referrals','referral']];
+// [key, heading, noun for "+ add a …", always open]. The others start collapsed (their chosen items still show).
+const PLAN_GROUPS = [['meds','Medications','medication',true],['couns','Counseling','counseling topic',true],['tests','Imaging & testing','test'],
+  ['ther','Office procedures & therapies','procedure'],['surg','Surgery','surgery'],['ref','Referrals','referral']];
 const FOLLOWUP = [['2 weeks','in 2 weeks'],['4–6 weeks','in 4 to 6 weeks'],['3 months','in 3 months'],['6 months','in 6 months'],['1 year','in 1 year'],['As needed','as needed']];
 
 /* =====================================================================
@@ -5234,7 +5254,7 @@ const DXB = {
          f:[{key:'type', label:'Type', opts:[T('Single episode', {}), T('Recurrent acute', {lead:'recurrent'}, 'J01.91')]}],
          drivers:['uri','ar','sd','dental']},
   sd:   {grp:'Rhinology', name:'Deviated nasal septum', lat:[['R','Right','to the right'],['L','Left','to the left'],['S','S-shaped','with an S-shaped deformity']], sidePost:true, code:'J34.2',
-         drivers:['turb','nvc']},
+         drivers:['turb','nvc','rm']},
   turb: {grp:'Rhinology', name:'Inferior turbinate hypertrophy', lat:true, code:'J34.3',
          drivers:['ar','nar','rm','sd']},
   epistaxis:{grp:'Rhinology', name:'Epistaxis', lat:true, code:'R04.0',
@@ -5360,41 +5380,47 @@ const DX_GROUPS = ['Rhinology','Otology','Laryngology & pharynx','Sleep','Head &
 /* =====================================================================
    PLAN CHECKLIST per diagnosis (more items can be added per patient from the card)
    ===================================================================== */
+// ON(): checked by default. IF(item, …): appears only with an associated condition (RHIN rhinitis, REFL reflux, UPPER upper airway cause).
 const PLANS = {
-  ar:       {meds:[FLUT,AZE,AZE_FLUT,ORAL_AH,MONTE,EYE,SALINE], tests:[ALLERGY_T], ther:[IMMUNO], surg:[TURB,PNN], couns:[ENV,TECH,IRR_TECH], ref:[R_ALLERGY]},
-  nar:      {meds:[IPRA,AZE,AZE_FLUT,FLUT,SALINE], tests:[ALLERGY_T], surg:[PNN,TURB], couns:[TRIG,STOP_DEC,TECH]},
-  crs:      {meds:[SALINE,FLUT,BUDES,XHANCE,AUG,PRED], tests:[NE,CT_SINUS,ALLERGY_T,CULTURE], surg:[ESS,BSD,SEPTO], couns:[IRR_TECH,TECH,SMOKE], ref:[R_ALLERGY]},
-  crswnp:   {meds:[SALINE,BUDES,FLUT,XHANCE,PRED,DOXY,MONTE,BIO], tests:[NE,CT_SINUS,ALLERGY_T], surg:[ESS], couns:[IRR_TECH,NSAID,SMOKE], ref:[R_ALLERGY,R_PULM]},
-  ars:      {meds:[AUG,DOXY_ARS,SALINE,FLUT,OXY,ANALG], tests:[NE,CT_SINUS,CULTURE], couns:[RETURN,IRR_TECH], ref:[R_ALLERGY]},
-  sd:       {meds:[FLUT,SALINE], ther:[NASAL_DIL], surg:[SEPTO,TURB,VALVE], couns:[TECH,STOP_DEC]},
-  turb:     {meds:[FLUT,AZE,IPRA,SALINE], ther:[NASAL_DIL], surg:[TURB,SEPTO], couns:[STOP_DEC,TECH]},
-  epistaxis:{meds:[SAL_GEL,MUPI,OXY], tests:[NE,CBC], ther:[CAUTERY,PACK], surg:[SPA], couns:[PRESS,HUMID,NSAID,ANTICOAG,BP], ref:[R_PCP,R_HEME]},
-  etd:      {meds:[FLUT,AZE,SALINE,OXY,PSEUDO], tests:[AUDIO,TYMP,NPX], surg:[ETBD,PET], couns:[VALSALVA,FLIGHT], ref:[R_ALLERGY]},
-  ome:      {meds:[FLUT], tests:[AUDIO,TYMP,NPX], surg:[PET,ADENOID], couns:[WATCH,VALSALVA,FLIGHT]},
-  oe:       {meds:[CIPRODEX,OFLOX,ANTIFUNG,ORAL_ABX_OE,ANALG], tests:[CULTURE], ther:[AURAL,WICK], couns:[DRY,SWABS]},
-  cer:      {meds:[DEBROX,MIN_OIL], tests:[AUDIO], ther:[CER_REM], couns:[SWABS]},
-  snhl:     {meds:[PRED_SSNHL,ITS], tests:[AUDIO,AUDIO_RPT,MRI_IAC], surg:[CI,BAHA], couns:[HP,COMM], ref:[R_AUD]},
-  chl:      {tests:[AUDIO,TYMP,CT_TB], surg:[TYMPANO,STAPES,BAHA], couns:[COMM], ref:[R_AUD]},
-  tinnitus: {tests:[AUDIO,MRI_IAC,VASC], couns:[TIN_ED,SOUND,HP,SLEEPH], ref:[R_AUD,R_BH]},
-  perf:     {meds:[CIPRODEX,OFLOX], tests:[AUDIO,CT_TB,CULTURE], ther:[AURAL,PATCH], surg:[TYMPANO,FAT_MYR,MASTOID], couns:[DRY]},
-  bppv:     {meds:[MECLI], tests:[VNG], ther:[EPLEY,HOME_EX], couns:[FALLS,RECUR], ref:[R_VPT]},
-  lpr:      {meds:[OMEP,FAMO,ALGIN], tests:[LARYNGO,ESOPH,TNE], couns:[REFLUX,WEIGHT,SMOKE], ref:[R_GI]},
-  dysphonia:{meds:[OMEP], tests:[STROBE,CT_NC], surg:[MLS,INJ_LX], couns:[VHYG,VREST,INHAL,SMOKE], ref:[R_SLP_V]},
-  dysphagia:{meds:[OMEP], tests:[MBS,ESOPH,FEES,TNE], surg:[DILAT,CP_MYO], couns:[DIET], ref:[R_SLP_S,R_GI]},
-  tonsil:   {meds:[AMOX,CLINDA,ANALG], tests:[STREP], surg:[TONS], couns:[GARGLE,ORAL_HYG]},
-  osa:      {tests:[PSG,DISE], ther:[CPAP,ORAL_APP,POSIT], surg:[HGNS,UPPP,TONS,SEPTO,TURB], couns:[WEIGHT,ETOH_SED,SLEEPH,DROWSY], ref:[R_SLEEP,R_DENT,R_WEIGHT]},
-  neckmass: {meds:[ABX_NECK], tests:[LARYNGO,CT_NECK,US_NECK,FNA], surg:[EXBX,PANENDO], couns:[RETURN,SMOKE]},
+  ar:       {meds:[FLUT,AZE,AZE_FLUT,ORAL_AH,MONTE,EYE,SALINE], couns:[ENV,TECH,IRR_TECH], tests:[ALLERGY_T], ther:[IMMUNO], surg:[TURB,PNN], ref:[R_ALLERGY]},
+  nar:      {meds:[IPRA,AZE,AZE_FLUT,FLUT,SALINE], couns:[TRIG,STOP_DEC,TECH], tests:[ALLERGY_T], surg:[PNN,TURB]},
+  crs:      {meds:[SALINE,FLUT,BUDES,XHANCE,AUG,PRED], couns:[IRR_TECH,TECH,IF(SMOKE,'tob')], tests:[CT_SINUS,IF(ALLERGY_T,...RHIN),CULTURE], surg:[ESS,BSD,SEPTO], ref:[IF(R_ALLERGY,'ar')]},
+  crswnp:   {meds:[SALINE,BUDES,FLUT,XHANCE,PRED,DOXY,MONTE,BIO], couns:[IRR_TECH,IF(NSAID,'aerd'),IF(SMOKE,'tob')], tests:[CT_SINUS,ALLERGY_T], surg:[ESS], ref:[R_ALLERGY,IF(R_PULM,'asthma','aerd')]},
+  ars:      {meds:[AUG,DOXY_ARS,SALINE,FLUT,OXY,ANALG], couns:[RETURN_ARS,IRR_TECH], tests:[CT_SINUS,CULTURE], ref:[IF(R_ALLERGY,'ar')]},
+  sd:       {meds:[FLUT,SALINE], couns:[TECH,IF(STOP_DEC,'rm')], ther:[NASAL_DIL], surg:[SEPTO,TURB,VALVE]},
+  turb:     {meds:[FLUT,IF(AZE,...RHIN),IF(IPRA,...RHIN),SALINE], couns:[IF(STOP_DEC,'rm'),TECH], ther:[NASAL_DIL], surg:[TURB,SEPTO]},
+  epistaxis:{meds:[SAL_GEL,MUPI,OXY], couns:[PRESS,HUMID,NSAID,IF(ANTICOAG,'anticoag','antiplt'),IF(BP,'htn')], tests:[CBC], ther:[CAUTERY,PACK], surg:[SPA], ref:[IF(R_PCP,'htn'),R_HEME]},
+  etd:      {meds:[ON(UNLESS(FLUT,'patulous')),ON(UNLESS(PSEUDO,'patulous')),ON(NSS),UNLESS(OXY_FLY,'patulous'),IF(AZE,...RHIN),IF(OMEP,...REFL),IF(FAMO,...REFL)],
+             couns:[UNLESS(VALSALVA,'patulous'),UNLESS(FLIGHT,'patulous'),IF(PATUL,'patulous'),IF(SMOKE,'tob')], tests:[AUDIO,MRI_FON,CT_SINUS],
+             surg:[UNLESS(ETBD,'patulous'),PET], ref:[IF(R_ALLERGY,'ar')]},
+  ome:      {meds:[IF(FLUT,'ar')], couns:[WATCH,VALSALVA,FLIGHT], tests:[AUDIO,MRI_FON], surg:[PET,ADENOID]},
+  oe:       {meds:[CIPRODEX,OFLOX,ANTIFUNG,ORAL_ABX_OE,ANALG], couns:[DRY,SWABS], tests:[CULTURE], ther:[AURAL,WICK]},
+  cer:      {meds:[DEBROX,MIN_OIL], couns:[SWABS], tests:[AUDIO], ther:[CER_REM]},
+  snhl:     {meds:[PRED_SSNHL,ITS], couns:[HP,COMM], tests:[AUDIO,AUDIO_RPT,MRI_IAC], surg:[CI,BAHA], ref:[R_AUD]},
+  chl:      {couns:[COMM], tests:[AUDIO,CT_TB], surg:[TYMPANO,STAPES,BAHA], ref:[R_AUD]},
+  tinnitus: {couns:[TIN_ED,SOUND,HP,SLEEPH], tests:[AUDIO,MRI_IAC,VASC], ref:[R_AUD,R_BH]},
+  perf:     {meds:[CIPRODEX,OFLOX], couns:[DRY], tests:[AUDIO,CT_TB,CULTURE], ther:[AURAL,PATCH], surg:[TYMPANO,FAT_MYR,MASTOID]},
+  bppv:     {meds:[MECLI], couns:[FALLS,RECUR], tests:[VNG], ther:[EPLEY,HOME_EX], ref:[R_VPT]},
+  lpr:      {meds:[OMEP,FAMO,ALGIN], couns:[REFLUX,IF(WEIGHT,'obesity'),IF(SMOKE,'tob')], tests:[ESOPH,TNE], ref:[R_GI]},
+  dysphonia:{meds:[IF(OMEP,...REFL)], couns:[VHYG,VREST,IF(INHAL,'asthma'),IF(SMOKE,'tob')], tests:[STROBE,CT_NC], surg:[MLS,INJ_LX], ref:[R_SLP_V]},
+  dysphagia:{meds:[IF(OMEP,...REFL)], couns:[DIET], tests:[MBS,ESOPH,FEES,TNE], surg:[DILAT,CP_MYO], ref:[R_SLP_S,R_GI]},
+  tonsil:   {meds:[AMOX,CLINDA,ANALG], couns:[GARGLE,ORAL_HYG], tests:[STREP], surg:[TONS]},
+  osa:      {couns:[IF(WEIGHT,'obesity'),ETOH_SED,SLEEPH,DROWSY], tests:[PSG,DISE], ther:[CPAP,ORAL_APP,POSIT], surg:[HGNS,UPPP,TONS,SEPTO,TURB], ref:[R_SLEEP,R_DENT,IF(R_WEIGHT,'obesity')]},
+  neckmass: {meds:[ABX_NECK], couns:[RETURN_NECK,IF(SMOKE,'tob')], tests:[CT_NECK,US_NECK,FNA], surg:[EXBX,PANENDO]},
   thyroid:  {tests:[TSH,US_THY,FNA,MOLEC,US_SURV], surg:[LOBECT,TOTAL_THY], ref:[R_ENDO]},
-  sial:     {meds:[SIALOG,WARM,HYDR,ABX_SIAL], tests:[US_NECK,CT_NECK], surg:[SIALENDO,GLAND_EX], couns:[ORAL_HYG,DRYMED], ref:[R_RHEUM]},
-  meniere:  {meds:[HCTZ,ITS,MECLI,DIAZ,ONDAN], tests:[AUDIO,ECOG,VEMP,VNG,MRI_IAC], ther:[IT_GENT], surg:[ELS,LABY,VNS], couns:[LOW_SALT,CAFF,DIARY,DRIVE,FALLS], ref:[R_VPT,R_AUD]},
-  sscd:     {tests:[AUDIO,VEMP,CT_TB_SCD,ECOG], surg:[SCD,RWR], couns:[AVOID_TRIG,HP], ref:[R_VPT]},
-  neuritis: {meds:[PRED_VN,MECLI,ONDAN], tests:[VNG,AUDIO,MRI_BRAIN], couns:[MOBIL,FALLS,DRIVE,STROKE_RET], ref:[R_VPT]},
-  labyr:    {meds:[PRED_VN,ITS,MECLI,ONDAN,ABX_LAB], tests:[AUDIO,AUDIO_RPT,VNG,MRI_BRAIN,CT_TB], couns:[MOBIL,FALLS,DRIVE,STROKE_RET], ref:[R_VPT,R_AUD]},
-  cough:    {meds:[OMEP,ALGIN,FLUT,IPRA,AZE,GABA,AMITRIP], tests:[LARYNGO,STROBE,CXR,PFT,PH,CT_SINUS,ALLERGY_T], ther:[SLN_BLOCK], couns:[CSUP,ACEI,REFLUX,SMOKE,VHYG], ref:[R_SLP_C,R_PULM,R_GI,R_ALLERGY]},
-  clearing: {meds:[OMEP,ALGIN,FLUT,IPRA,SALINE,GUAI], tests:[LARYNGO,STROBE,ALLERGY_T,CT_SINUS], couns:[CLEAR_ALT,VHYG,REFLUX], ref:[R_SLP_CL,R_GI,R_ALLERGY]},
-  mtd:      {meds:[OMEP], tests:[LARYNGO,STROBE], ther:[MANUAL], couns:[VHYG,STRESS,REFLUX,SMOKE], ref:[R_SLP_V,R_BH_PAIN,R_GI]},
-  lhs:      {meds:[GABA,AMITRIP,OMEP,ALGIN], tests:[LARYNGO,STROBE,PFT,CXR], ther:[SLN_BLOCK], couns:[CSUP,CLEAR_ALT,LSPASM,VHYG,REFLUX], ref:[R_SLP_C,R_PULM,R_GI]},
-  tmj:      {meds:[NAPROX,CYCLO,DICLO,AMITRIP], tests:[PANO,MRI_TMJ,AUDIO], ther:[JAW_EX,BOTOX], surg:[ARTHRO], couns:[SOFT_DIET,HEAT,JAW_HABITS,STRESS,SLEEPH], ref:[R_DENT_NG,R_PT_JAW,R_OMFS,R_BH_PAIN]},
+  sial:     {meds:[SIALOG,WARM,HYDR,ABX_SIAL], couns:[ORAL_HYG,IF(DRYMED,'anticholin')], tests:[US_NECK,CT_NECK], surg:[SIALENDO,GLAND_EX], ref:[IF(R_RHEUM,'sjogren')]},
+  meniere:  {meds:[HCTZ,ITS,MECLI,DIAZ,ONDAN], couns:[LOW_SALT,CAFF,DIARY,DRIVE,FALLS], tests:[AUDIO,ECOG,VEMP,VNG,MRI_IAC], ther:[IT_GENT], surg:[ELS,LABY,VNS], ref:[R_VPT,R_AUD]},
+  sscd:     {couns:[AVOID_TRIG,HP], tests:[AUDIO,VEMP,CT_TB_SCD,ECOG], surg:[SCD,RWR], ref:[R_VPT]},
+  neuritis: {meds:[PRED_VN,MECLI,ONDAN], couns:[MOBIL,FALLS,DRIVE,STROKE_RET], tests:[VNG,AUDIO,MRI_BRAIN], ref:[R_VPT]},
+  labyr:    {meds:[PRED_VN,ITS,MECLI,ONDAN,ABX_LAB], couns:[MOBIL,FALLS,DRIVE,STROKE_RET], tests:[AUDIO,AUDIO_RPT,VNG,MRI_BRAIN,CT_TB], ref:[R_VPT,R_AUD]},
+  cough:    {meds:[IF(OMEP,...REFL),IF(ALGIN,...REFL),IF(FLUT,...UPPER),IF(AZE,...UPPER),IF(IPRA,...UPPER),GABA,AMITRIP],
+             couns:[CSUP,IF(ACEI,'acei','ace-inhibitor'),IF(REFLUX,...REFL),IF(SMOKE,'tob'),VHYG],
+             tests:[STROBE,CXR,PFT,PH,IF(CT_SINUS,...UPPER),IF(ALLERGY_T,...UPPER)], ther:[SLN_BLOCK], ref:[R_SLP_C,R_PULM,IF(R_GI,...REFL),IF(R_ALLERGY,'ar')]},
+  clearing: {meds:[IF(OMEP,...REFL),IF(ALGIN,...REFL),IF(FLUT,...UPPER),IF(IPRA,...UPPER),IF(SALINE,...UPPER),GUAI],
+             couns:[CLEAR_ALT,VHYG,IF(REFLUX,...REFL),IF(SMOKE,'tob')], tests:[STROBE,IF(ALLERGY_T,...UPPER),IF(CT_SINUS,...UPPER)], ref:[R_SLP_CL,IF(R_GI,...REFL),IF(R_ALLERGY,'ar')]},
+  mtd:      {meds:[IF(OMEP,...REFL)], couns:[VHYG,STRESS,IF(REFLUX,...REFL),IF(SMOKE,'tob')], tests:[STROBE], ther:[MANUAL], ref:[R_SLP_V,R_BH_PAIN,IF(R_GI,...REFL)]},
+  lhs:      {meds:[GABA,AMITRIP,IF(OMEP,...REFL),IF(ALGIN,...REFL)], couns:[CSUP,CLEAR_ALT,LSPASM,VHYG,IF(REFLUX,...REFL),IF(SMOKE,'tob')], tests:[STROBE,PFT,CXR], ther:[SLN_BLOCK], ref:[R_SLP_C,R_PULM,IF(R_GI,...REFL)]},
+  tmj:      {meds:[NAPROX,CYCLO,DICLO,AMITRIP], couns:[SOFT_DIET,HEAT,JAW_HABITS,STRESS,SLEEPH], tests:[PANO,MRI_TMJ,AUDIO], ther:[JAW_EX,BOTOX], surg:[ARTHRO], ref:[R_DENT_NG,R_PT_JAW,R_OMFS,R_BH_PAIN]},
 };
 
 /* =====================================================================
@@ -5740,8 +5766,9 @@ function procName(it, P, rba){
   const sw = P.lat ? sideAdj(it) : '';
   return n.includes('%') ? n.replace('% ', sw && sw!=='bilateral' ? sw + ' ' : '') : [sw, n].filter(Boolean).join(' ');
 }
-const custP = c => ({id:c.id, label:c.label, t:lower(c.label), det:'', ph:'', surg:c.g==='surg', custom:true});
-const groupItems = (it, g) => [...(def(it)?.plan[g] || []), ...it.cust.filter(c=>c.g===g).map(custP)];
+const custP = c => ({id:c.id, label:c.label, t:lower(c.label), det:'', ph:'', surg:c.g==='surg', couns:c.g==='couns', custom:true});
+const shown = (it, P) => !P.when || P.when(it);   // items tied to a condition stay hidden (and out of the note) without it
+const groupItems = (it, g) => [...(def(it)?.plan[g] || []).filter(P=>shown(it, P)), ...it.cust.filter(c=>c.g===g).map(custP)];
 const planItems = it => PLAN_GROUPS.flatMap(([g])=>groupItems(it, g));
 const detOf = (it, P) => { const s = it.plan[P.id]; return ((s?.d ?? P.det) || '').trim(); };
 // Risks, benefits, and alternatives of each chosen surgery (once each), placed above the plan
@@ -5802,8 +5829,9 @@ function cannedDisc(it){
 }
 const discText = it => it.disc.off ? '' : (it.disc.text ?? cannedDisc(it)).trim();
 function planLines(){
-  const out = [], add = t => { if (!out.includes(t)) out.push(t); };
-  for (const it of list) for (const P of planItems(it)) if (it.plan[P.id]){ const d = detOf(it, P); add(`${capF(procName(it, P))}${d ? ', ' + d : ''}`); }
+  const out = [], seen = new Set(), add = (t, k=t) => { k = k.toLowerCase(); if (!seen.has(k)){ seen.add(k); out.push(t); } };
+  for (const it of list) for (const P of planItems(it)) if (it.plan[P.id]){ const n = procName(it, P), d = detOf(it, P);
+    if (P.couns) add(`Education provided on ${n}${d ? ', including ' + d : ''}`, 'couns:' + n); else add(`${capF(n)}${d ? ', ' + d : ''}`, n); }
   for (const it of list) if (it.other.trim()) add(capF(it.other.trim()));
   const ins = instrSel(); if (ins.length && instrNote) add(`Written patient instructions provided: ${ins.map(s=>INSTR[s].short).join('; ')}`);
   const fus = list.filter(it=>it.fu).map(it=>({it, t:`Follow up ${it.fu}${it.fud.trim() ? ' ' + it.fud.trim() : ''}`}));
@@ -5895,18 +5923,24 @@ function cardHTML(it, i){
                     : `<div class="discprev">${esc(cur || 'No standard discussion for this diagnosis. Click "Edit for this patient" to write one.')}</div>`))); }
   // plan: a checklist per group, plus items added for this patient
   body += `<div class="sub">Plan</div>`;
-  for (const [g, label, noun] of PLAN_GROUPS){
-    const items = groupItems(it, g);
+  for (const [g, label, noun, fixed] of PLAN_GROUPS){
+    const items = groupItems(it, g), open = fixed || it.pg.includes(g);
+    const head = fixed ? `<span class="fl">${esc(label)}</span>` : `<button class="fl pgt" data-pg="${u}|${g}" aria-expanded="${open}">${open ? '▾' : '▸'} ${esc(label)}</button>`;
+    if (!open){ const on = items.filter(P=>it.plan[P.id]);
+      body += `<div class="frow">${head}<div class="fc"><button class="pgs" data-pg="${u}|${g}">` +
+        (on.length ? `<b>${esc(on.map(P=>P.label).join(', '))}</b> · show all` : items.length ? `${items.length} option${items.length>1 ? 's' : ''}` : '+ add') + `</button></div></div>`;
+      continue; }
     const h = items.map(P=>{ const s = it.plan[P.id], on = !!s, det = on && (P.det || P.ph);
       let x = `<label class="pchk"><input type="checkbox" data-plan="${u}|${P.id}" ${on ? 'checked' : ''}><span>${esc(P.label)}</span></label>`;
-      if (det) x += `<input class="in pdet" data-in="${u}|plan:${P.id}" value="${esc(s.d ?? P.det)}" placeholder="${esc(P.ph)}">`;
+      if (det) x += P.couns ? `<span class="pinc">including</span><textarea class="in pdet long" rows="${Math.min(4, Math.max(2, Math.ceil((s.d ?? P.det).length / 75)))}" data-in="${u}|plan:${P.id}" placeholder="${esc(P.ph)}">${esc(s.d ?? P.det)}</textarea>`
+        : `<input class="in pdet" data-in="${u}|plan:${P.id}" value="${esc(s.d ?? P.det)}" placeholder="${esc(P.ph)}">`;
       if (on && P.surg) x += chip('rba' + (s.rbaOff ? '' : ' on'), `data-rba="${u}|${P.id}|toggle"`, s.rbaOff ? 'R/B/A not included' : 'R/B/A included', 'Risks, benefits, and alternatives paragraph above the plan') +
         (s.rbaOff ? '' : `<button class="mini" data-rba="${u}|${P.id}|edit">${s.rbaEdit ? 'Done' : 'Edit R/B/A'}</button>` + (s.rbaText!=null ? `<button class="mini" data-rba="${u}|${P.id}|reset">Back to standard</button>` : ''));
       if (P.custom) x += `<button class="mini x" data-pdel="${u}|${P.id}" title="Remove this item">✕</button>`;
       let r = `<div class="pli${on ? ' on' : ''}${det || (on && P.surg) ? ' wide' : ''}">${x}</div>`;
       if (on && P.surg && !s.rbaOff && s.rbaEdit) r += `<textarea class="in disc" data-in="${u}|rba:${P.id}" rows="6">${esc(s.rbaText ?? rbaCanned(it, P))}</textarea>`;
       return r; }).join('');
-    body += row(label, `<div class="plist">${h}<div class="pli"><input class="in padd" data-padd="${u}|${g}" placeholder="+ add a ${noun} (Enter)"></div></div>`);
+    body += `<div class="frow">${head}<div class="fc"><div class="plist">${h}<div class="pli"><input class="in padd" data-padd="${u}|${g}" placeholder="+ add a ${noun} (Enter)"></div></div></div></div>`;
   }
   body += row('Follow-up', FOLLOWUP.map(([l, t])=>chip(it.fu===t ? 'on' : '', `data-fu="${u}|${t}"`, l)).join('') +
     `<input class="in" style="width:200px" data-in="${u}|fud" value="${esc(it.fud)}" placeholder="e.g. with audiogram">`);
@@ -5956,7 +5990,8 @@ function renderAPOut(){
 function render(){ renderForm(); renderOut(); }
 
 /* ---------- actions ---------- */
-const newDx = (id, custom) => ({uid: ++uidN, id, custom, side:null, f:{}, con:[], sup:[], supx:'', csup:[], csupx:'', plan:{}, cust:[], instr:[], fu:null, fud:'', other:'', disc:{off:false, text:null, edit:false}});
+const newDx = (id, custom) => seedPlan({uid: ++uidN, id, custom, side:null, f:{}, con:[], sup:[], supx:'', csup:[], csupx:'', plan:{}, cust:[], instr:[], pg:[], fu:null, fud:'', other:'', disc:{off:false, text:null, edit:false}});
+function seedPlan(it){ const D = def(it); if (D) for (const [g] of PLAN_GROUPS) for (const P of D.plan[g] || []) if (P.on) it.plan[P.id] = {}; return it; }
 const byUid = u => list.find(it=>it.uid===+u);
 function addCon(it, id){
   const lo = latOpts(conDef(id)), side = lo?.some(s=>s[0]===it.side) ? it.side : null;   // a contributor starts on the diagnosis's side
@@ -5981,6 +6016,7 @@ document.addEventListener('click', e=>{
   if ((v = at('data-rba'))){ const [u, id, a] = v.split('|'), s = byUid(u).plan[id];
     if (a==='toggle') s.rbaOff = !s.rbaOff; else if (a==='edit') s.rbaEdit = !s.rbaEdit; else { s.rbaText = null; s.rbaEdit = false; }
     render(); if (s.rbaEdit) document.querySelector(`[data-in="${u}|rba:${id}"]`)?.focus(); return; }
+  if ((v = at('data-pg'))){ const [u, g] = v.split('|'), it = byUid(u); it.pg = it.pg.includes(g) ? it.pg.filter(x=>x!==g) : [...it.pg, g]; return render(); }
   if ((v = at('data-pdel'))){ const [u, id] = v.split('|'), it = byUid(u); it.cust = it.cust.filter(c=>c.id!==id); delete it.plan[id]; return render(); }
   if ((v = at('data-fu'))){ const [u, f] = v.split('|'), it = byUid(u); it.fu = it.fu===f ? null : f; return render(); }
   if ((v = at('data-coll')) && !t.closest('button, select')){ collapsed.has(+v) ? collapsed.delete(+v) : collapsed.add(+v); return renderForm(); }
@@ -6053,6 +6089,7 @@ for (const [id, D] of Object.entries(DXB)){
   if (!PLANS[id]) console.warn('config: no plan', id);
   const ids = PLAN_GROUPS.flatMap(([g])=>(D.plan[g] || []).map(p=>p.id)); if (new Set(ids).size!==ids.length) console.warn('config: duplicate plan item', id);
   for (const [g] of PLAN_GROUPS) for (const p of D.plan[g] || []) if (!p || (!p.surg && g==='surg') || (p.surg && !['surg','ther'].includes(g)) || (p.surg && !p.rba)) console.warn('config: plan item', id, g, p?.id);
+  for (const [g] of PLAN_GROUPS) for (const p of D.plan[g] || []) if (p && !!p.couns!==(g==='couns')) console.warn('config: counseling item', id, g, p.id);
   Object.keys(D.plan).forEach(g=>{ if (!PLAN_GROUPS.some(x=>x[0]===g)) console.warn('config: unknown plan group', id, g); });
   D.instr.forEach(s=>{ if (!INSTR[s]) console.warn('config: unknown instruction sheet', id, s); });
   if (!DISC[id]) console.warn('config: no discussion', id);
