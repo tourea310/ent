@@ -6203,10 +6203,12 @@ async function gh(method, path, body, raw){
 }
 const fileUrl = () => `/contents/${LIB_REPO.path}?ref=${LIB_REPO.branch}`;
 function libApply(m){ for (const [k, t] of Object.entries(m)) if (t) libSet(k, t); }
-// On start: the saved library from GitHub (fresh through the API, else the published copy), else the built-in one
+// On start: the saved library from GitHub (fresh through the API; if that is rate-limited, the raw file or the published copy,
+// which can lag a few minutes behind a save), else the built-in one
 async function libLoad(){
   let text = null;
   try { const r = await gh('GET', fileUrl(), null, true); if (r.ok) text = await r.text(); } catch(e){}
+  if (text==null) try { const r = await fetch(`https://raw.githubusercontent.com/${LIB_REPO.owner}/${LIB_REPO.repo}/${LIB_REPO.branch}/${LIB_REPO.path}`, {cache:'no-cache'}); if (r.ok) text = await r.text(); } catch(e){}
   if (text==null && location.protocol!=='file:') try { const r = await fetch(LIB_REPO.path, {cache:'no-cache'}); if (r.ok) text = await r.text(); } catch(e){}
   if (text==null){ libSource = 'built-in'; renderLibStatus(); return; }
   const m = libParse(text);
