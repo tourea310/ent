@@ -627,10 +627,34 @@ aside{top:calc(var(--shell-h) + 56px)}</style>
   .ap p.chg{border-left-color:#e0a030;cursor:help}
   .note{font-size:11.5px;color:var(--muted);margin-top:6px}
 
+  .libwrap{position:fixed;inset:0;z-index:2000;background:rgba(20,26,40,.42);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px}
+  .libwrap[hidden]{display:none}
+  .libbox{background:#fff;border-radius:12px;box-shadow:0 18px 50px rgba(0,0,0,.25);width:min(1000px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden}
+  .libhead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .libhead h2{margin:0;font-size:15px;font-weight:650;flex:1;min-width:160px;text-transform:none;letter-spacing:0;color:var(--ink)}
+  .libhead input{width:220px}
+  .libgh{padding:10px 16px;border-bottom:1px solid var(--line);background:#fafbfc;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+  .libgh .ghrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .libgh input[type=password]{flex:1;min-width:240px}
+  .libgh ol{margin:4px 0 0 18px;padding:0}
+  .libgh details summary{cursor:pointer;color:var(--accent)}
+  .libbody{overflow:auto;padding:4px 16px 16px}
+  .libgrp{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:650;margin:16px 0 4px;padding-top:8px;border-top:1px solid var(--line)}
+  .libgrp:first-child{border-top:0}
+  .libitem{margin:8px 0 12px}
+  .libtitle{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;margin-bottom:3px;flex-wrap:wrap}
+  .libtitle .k{font-weight:400;color:var(--muted);font-size:11px}
+  .libtitle .badge{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:var(--warn-soft);color:var(--warn)}
+  .libtitle .badge.mine{background:var(--accent-soft);color:var(--accent)}
+  .libitem textarea{width:100%;font:12.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;resize:vertical}
+  .libnote{font-size:12px;color:var(--muted);margin:6px 0 0}
+  .libempty{color:var(--muted);font-size:12.5px;padding:16px 0}
+
 header{top:var(--shell-h)}
-aside{top:calc(var(--shell-h) + 56px);max-height:calc(100vh - var(--shell-h) - 68px)}</style>
+aside{top:calc(var(--shell-h) + 56px);max-height:calc(100vh - var(--shell-h) - 68px)} .libwrap{padding-top:calc(var(--shell-h) + 14px)} .libbox{max-height:calc(96vh - var(--shell-h) - 14px)}</style>
 <header>
   <h1>Assessment &amp; Plan</h1>
+  <button id="libBtn" title="Edit and save the standard discussion paragraphs">Discussion Library</button>
   <button id="clearBtn">Start over</button>
   <button id="copyAll" class="primary">Copy A&amp;P</button>
 </header>
@@ -664,6 +688,20 @@ aside{top:calc(var(--shell-h) + 56px);max-height:calc(100vh - var(--shell-h) - 6
       <p class="note">For the patient instructions in the After Visit Summary. Each sheet prints once, even if chosen under two diagnoses. Copies as plain text; blanks print as ***.</p>
     </div>
   </aside>
+</div>
+
+<div class="libwrap" id="lib" hidden>
+  <div class="libbox" role="dialog" aria-label="Discussion Library">
+    <div class="libhead">
+      <h2>Discussion Library</h2>
+      <input class="in" id="libq" placeholder="Search diagnoses or text">
+      <span class="st" id="libst"></span>
+      <button id="libSave" class="primary">Save to GitHub</button>
+      <button id="libClose">Close</button>
+    </div>
+    <div class="libgh" id="libgh"></div>
+    <div class="libbody" id="libbody"></div>
+  </div>
 </div>
 
 
@@ -4935,7 +4973,7 @@ const P = (spec, det='', ph='') => { const i = spec.indexOf('='), label = i<0 ? 
 // Surgery: SX('Label=wording', RBA key, options). No default wording; selecting it adds its risks/benefits/alternatives paragraph.
 // lat: the diagnosis's side goes on it ("right tympanoplasty"), at % when the wording has one ("excisional biopsy of the % neck mass").
 // rn: wording in the R/B/A paragraph when it differs from the plan line. t or rn can be a function of the diagnosis.
-const SX = (spec, key, o={}) => ({...P(spec, '', 'e.g. scheduled; or patient will consider'), surg:true, rba: RBA[key], ...o});
+const SX = (spec, key, o={}) => ({...P(spec, '', 'e.g. scheduled; or patient will consider'), surg:true, rba: RBA[key], rbaKey: key, ...o});
 // Counseling: C('Label=topic', 'what it covered'). Prints "Education provided on <topic>, including <what it covered>."
 const C = (spec, det='', ph='') => ({...P(spec, det, ph), couns:true});
 // ON(item): checked when the diagnosis is added. IF(item, ids…): shown only with one of these as a contributing diagnosis,
@@ -5772,7 +5810,7 @@ const groupItems = (it, g) => [...(def(it)?.plan[g] || []).filter(P=>shown(it, P
 const planItems = it => PLAN_GROUPS.flatMap(([g])=>groupItems(it, g));
 const detOf = (it, P) => { const s = it.plan[P.id]; return ((s?.d ?? P.det) || '').trim(); };
 // Risks, benefits, and alternatives of each chosen surgery (once each), placed above the plan
-const rbaCanned = (it, P) => (P.rba || RBA_GENERIC).replace('{p}', procName(it, P, true));
+const rbaCanned = (it, P) => ((P.rbaKey && RBA[P.rbaKey]) || P.rba || RBA_GENERIC).replaceAll('{p}', procName(it, P, true));
 function rbaParas(){
   const out = [];
   for (const it of list) for (const P of planItems(it)){ const s = it.plan[P.id];
@@ -5918,7 +5956,8 @@ function cardHTML(it, i){
   // discussion
   { const cur = it.disc.text ?? cannedDisc(it);
     body += row('Discussion', chip(it.disc.off ? '' : 'on', `data-disc="${u}|toggle"`, it.disc.off ? 'Not included' : 'Included') + (it.disc.off ? '' :
-      `<button class="mini" data-disc="${u}|edit">${it.disc.edit ? 'Done' : 'Edit for this patient'}</button>` + (it.disc.text!=null ? `<button class="mini" data-disc="${u}|reset">Back to standard</button>` : '') +
+      `<button class="mini" data-disc="${u}|edit">${it.disc.edit ? 'Done' : 'Edit for this patient'}</button>` + (it.disc.text!=null ? `<button class="mini" data-disc="${u}|reset">Back to standard</button>` +
+        (discKey(it) ? `<button class="mini" data-libfrom="${u}|disc" title="Make this the standard paragraph for every patient (saved to the Discussion Library); remove anything specific to this patient first">Save to library</button>` : '') : '') +
       (it.disc.edit ? `<textarea class="in disc" data-in="${u}|disc" rows="6">${esc(cur)}</textarea>`
                     : `<div class="discprev">${esc(cur || 'No standard discussion for this diagnosis. Click "Edit for this patient" to write one.')}</div>`))); }
   // plan: a checklist per group, plus items added for this patient
@@ -5935,7 +5974,8 @@ function cardHTML(it, i){
       if (det) x += P.couns ? `<span class="pinc">including</span><textarea class="in pdet long" rows="${Math.min(4, Math.max(2, Math.ceil((s.d ?? P.det).length / 75)))}" data-in="${u}|plan:${P.id}" placeholder="${esc(P.ph)}">${esc(s.d ?? P.det)}</textarea>`
         : `<input class="in pdet" data-in="${u}|plan:${P.id}" value="${esc(s.d ?? P.det)}" placeholder="${esc(P.ph)}">`;
       if (on && P.surg) x += chip('rba' + (s.rbaOff ? '' : ' on'), `data-rba="${u}|${P.id}|toggle"`, s.rbaOff ? 'R/B/A not included' : 'R/B/A included', 'Risks, benefits, and alternatives paragraph above the plan') +
-        (s.rbaOff ? '' : `<button class="mini" data-rba="${u}|${P.id}|edit">${s.rbaEdit ? 'Done' : 'Edit R/B/A'}</button>` + (s.rbaText!=null ? `<button class="mini" data-rba="${u}|${P.id}|reset">Back to standard</button>` : ''));
+        (s.rbaOff ? '' : `<button class="mini" data-rba="${u}|${P.id}|edit">${s.rbaEdit ? 'Done' : 'Edit R/B/A'}</button>` + (s.rbaText!=null ? `<button class="mini" data-rba="${u}|${P.id}|reset">Back to standard</button>` +
+          (P.rbaKey ? `<button class="mini" data-libfrom="${u}|rba|${P.id}" title="Make this the standard paragraph for every patient (saved to the Discussion Library); remove anything specific to this patient first">Save to library</button>` : '') : ''));
       if (P.custom) x += `<button class="mini x" data-pdel="${u}|${P.id}" title="Remove this item">✕</button>`;
       let r = `<div class="pli${on ? ' on' : ''}${det || (on && P.surg) ? ' wide' : ''}">${x}</div>`;
       if (on && P.surg && !s.rbaOff && s.rbaEdit) r += `<textarea class="in disc" data-in="${u}|rba:${P.id}" rows="6">${esc(s.rbaText ?? rbaCanned(it, P))}</textarea>`;
@@ -6095,7 +6135,188 @@ for (const [id, D] of Object.entries(DXB)){
   if (!DISC[id]) console.warn('config: no discussion', id);
 }
 for (const k of Object.keys(DISC)) if (k.includes(':')){ const [id, o] = k.split(':'); if (!(DXB[id]?.f || []).some(F=>F.opts.some(x=>x.id===o))) console.warn('config: discussion for unknown type', k); }
+const ORIG_DIFF = {};
+
+/* =====================================================================
+   DISCUSSION LIBRARY — the standard discussion and R/B/A paragraphs, editable here and saved to discussions.md in the
+   GitHub repo with the user's access token (kept in this browser only and sent only to api.github.com). The page loads
+   that file on start, so saved templates follow the user to every computer; the copies built into the page are the fallback.
+   ===================================================================== */
+const LIB_REPO = {owner:'tourea310', repo:'ent', path:'discussions.md', branch:'main'};
+const LIB_ALIAS = {'sial:chronic':'sial:recurrent'};            // types that share another type's paragraph
+const LIB_TOKEN_KEY = 'ent-gh-token';
+const ORIGINAL = k => (k in ORIG_DIFF) ? ORIG_DIFF[k] : libGet(k, true);   // the paragraph as first shipped, for "Restore original"
+let SHIPPED = null;                                             // the library as built into this page (before loading GitHub)
+let libSaved = {}, libSource = 'built-in', libWhen = null, libBusy = false, libMsg = '';
+let ghToken = (()=>{ try { return localStorage.getItem(LIB_TOKEN_KEY) || ''; } catch(e){ return ''; } })();
+
+const libGet = (k, shipped) => shipped && SHIPPED ? SHIPPED[k] : k.startsWith('rba:') ? RBA[k.slice(4)] : DISC[k];
+function libSet(k, t){
+  if (k.startsWith('rba:')) RBA[k.slice(4)] = t; else DISC[k] = t;
+  for (const [a, b] of Object.entries(LIB_ALIAS)) if (b===k) DISC[a] = t;
+}
+// Every entry in reading order: diagnoses by group (standard paragraph, then each type with its own), then surgeries.
+function libEntries(){
+  const out = [], seen = new Set(), add = (key, grp, title) => { if (!seen.has(key) && libGet(key)!=null){ seen.add(key); out.push({key, grp, title}); } };
+  for (const g of DX_GROUPS) for (const [id, D] of Object.entries(DXB)) if (D.grp===g){
+    const typed = (D.f || []).flatMap(F=>F.opts.filter(o=>DISC[`${id}:${o.id}`] && !LIB_ALIAS[`${id}:${o.id}`]));
+    add(id, g, D.name + (typed.length ? ' (standard)' : ''));
+    for (const o of typed) add(`${id}:${o.id}`, g, `${D.name}: ${o.label}`);
+  }
+  for (const k of Object.keys(DISC)) if (!LIB_ALIAS[k]) add(k, 'Other', k);
+  const names = {};
+  for (const D of Object.values(DXB)) for (const [g] of PLAN_GROUPS) for (const P of D.plan[g] || []) if (P.rbaKey && !names[P.rbaKey]) names[P.rbaKey] = P.label;
+  for (const k of Object.keys(RBA)) add('rba:' + k, 'Surgery: risks, benefits, and alternatives', names[k] || k);
+  return out;
+}
+const libAll = () => Object.fromEntries(libEntries().map(e=>[e.key, libGet(e.key)]));
+const libUnsaved = () => libEntries().map(e=>e.key).filter(k=>libGet(k)!==libSaved[k]);
+function libParse(text){
+  const out = {}; let key = null, buf = [];
+  const flush = () => { if (key){ const t = buf.join('\n').trim(); if (t) out[key] = t; } };
+  for (const line of text.replace(/\r/g, '').split('\n')){
+    if (line.startsWith('## ')){ flush(); key = line.slice(3).trim().split(/\s+/)[0] || null; buf = []; }
+    else if (line.startsWith('# ') || line==='#') continue;
+    else if (key) buf.push(line);
+  }
+  flush(); return out;
+}
+function libText(all){
+  let s = '# Discussion Library for ENT Clinic Tools (Assessment & Plan)\n' +
+    '# Each "## key" heading starts one paragraph; edit the text under it and keep the heading line as it is.\n' +
+    '# Edit here on GitHub or in the app (Assessment & Plan > Discussion Library > Save to GitHub).\n' +
+    '# In the surgery paragraphs, {p} is replaced by the procedure as written in the note (e.g. right tympanoplasty).\n';
+  let grp = null;
+  for (const e of libEntries()){
+    if (e.grp!==grp){ grp = e.grp; s += `\n# ---------- ${grp} ----------\n`; }
+    s += `\n## ${e.key} | ${e.title}\n${(all[e.key] ?? '').trim()}\n`;
+  }
+  return s;
+}
+const b64e = s => { const b = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < b.length; i += 0x8000) x += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(x); };
+const b64d = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c=>c.charCodeAt(0)));
+async function gh(method, path, body, raw){
+  const r = await fetch(`https://api.github.com/repos/${LIB_REPO.owner}/${LIB_REPO.repo}${path}`, {method, cache:'no-store',
+    headers:{Accept: raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', ...(ghToken ? {Authorization:'Bearer ' + ghToken} : {}), ...(body ? {'Content-Type':'application/json'} : {})},
+    body: body ? JSON.stringify(body) : undefined});
+  return r;
+}
+const fileUrl = () => `/contents/${LIB_REPO.path}?ref=${LIB_REPO.branch}`;
+function libApply(m){ for (const [k, t] of Object.entries(m)) if (t) libSet(k, t); }
+// On start: the saved library from GitHub (fresh through the API, else the published copy), else the built-in one
+async function libLoad(){
+  let text = null;
+  try { const r = await gh('GET', fileUrl(), null, true); if (r.ok) text = await r.text(); } catch(e){}
+  if (text==null && location.protocol!=='file:') try { const r = await fetch(LIB_REPO.path, {cache:'no-cache'}); if (r.ok) text = await r.text(); } catch(e){}
+  if (text==null){ libSource = 'built-in'; renderLibStatus(); return; }
+  const m = libParse(text);
+  if (Object.keys(m).length){ libApply(m); libSaved = libAll(); libSource = 'github'; render(); if (!$('#lib').hidden) renderLib(); }
+  renderLibStatus();
+}
+async function libSaveNow(){
+  const changed = libUnsaved();
+  if (!changed.length){ libMsg = 'No changes to save'; return renderLibStatus(); }
+  if (!ghToken){ libMsg = 'Connect GitHub below to save'; renderLibStatus(); renderLibGH(true); return; }
+  if (libBusy) return; libBusy = true; libMsg = 'Saving…'; renderLibStatus();
+  try {
+    for (let attempt = 0; attempt < 2; attempt++){
+      const g = await gh('GET', fileUrl());
+      if (!g.ok && g.status!==404) throw new Error(g.status===401 ? 'GitHub did not accept the token (it may have expired)' : `GitHub error ${g.status} reading the library`);
+      const cur = g.ok ? await g.json() : null;
+      // Keep edits saved from another computer since this page loaded; apply this page's changes on top.
+      const all = libAll(), remote = cur ? libParse(b64d(cur.content)) : {};
+      for (const [k, t] of Object.entries(remote)) if (!changed.includes(k)) all[k] = t;
+      const names = changed.map(k=>k.replace(/^rba:/, 'R/B/A ')).slice(0, 6).join(', ') + (changed.length > 6 ? `, and ${changed.length - 6} more` : '');
+      const p = await gh('PUT', `/contents/${LIB_REPO.path}`, {message:`Update discussion templates: ${names}`, content:b64e(libText(all)), branch:LIB_REPO.branch, ...(cur ? {sha:cur.sha} : {})});
+      if (p.status===409 && attempt===0) continue;   // changed between read and write: read again
+      if (!p.ok) throw new Error(p.status===401 ? 'GitHub did not accept the token (it may have expired)'
+        : p.status===403 || p.status===404 ? 'The token cannot write to the ent repository (check Contents: Read and write)' : `GitHub error ${p.status} saving the library`);
+      libApply(all); libSaved = libAll(); libSource = 'github'; libWhen = new Date();
+      libMsg = `Saved ${changed.length} paragraph${changed.length>1 ? 's' : ''} to GitHub`;
+      break;
+    }
+  } catch(e){ libMsg = e.message || 'Could not reach GitHub'; }
+  libBusy = false; render(); if (!$('#lib').hidden) renderLib(); else renderLibStatus();
+}
+function renderLibStatus(){
+  const n = libUnsaved().length, el = $('#libst');
+  const base = libSource==='github' ? (libWhen ? `Saved ${libWhen.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})}` : 'Loaded from GitHub') : 'Built-in paragraphs';
+  el.textContent = libMsg || (n ? `${n} unsaved change${n>1 ? 's' : ''}` : base);
+  el.className = 'st' + (n && !libMsg ? ' changed' : /^Saved/.test(libMsg) ? ' ok' : '');
+  const b = $('#libBtn'); if (b) b.textContent = 'Discussion Library' + (n ? ` (${n} unsaved)` : '');
+}
+function renderLibGH(open){
+  const el = $('#libgh');
+  const warn = `<p class="libnote" style="margin:0">The library is saved in your public GitHub repository, so keep patient details out of it.</p>`;
+  if (ghToken){ el.innerHTML = `<div class="ghrow">Connected to GitHub on this computer: saves go to ${LIB_REPO.owner}/${LIB_REPO.repo}/${LIB_REPO.path}. <button class="mini" id="ghForget">Forget token</button></div>` + warn; return; }
+  el.innerHTML = `<details ${open ? 'open' : ''}><summary>Connect GitHub to save your edits (once per computer)</summary>
+    <div class="ghrow" style="margin-top:6px"><input class="in" type="password" id="ghTok" placeholder="Paste a fine-grained access token" autocomplete="off">
+      <label style="display:inline-flex;gap:5px;align-items:center"><input type="checkbox" id="ghRemember" checked> Remember on this computer</label>
+      <button id="ghConnect">Connect</button></div>
+    <ol><li>On github.com: Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>
+      <li>Repository access: Only select repositories → <b>${LIB_REPO.repo}</b>. Permissions: Contents → <b>Read and write</b>. Choose an expiration.</li>
+      <li>Generate, copy the token, and paste it here.</li></ol>
+    <p class="libnote">The token is kept only in this browser and is sent only to GitHub. On a shared computer, uncheck "Remember" or use Forget token when done.</p></details>` + warn;
+}
+function renderLib(){
+  const q = $('#libq').value.trim().toLowerCase(), ents = libEntries().filter(e=>!q || (e.title + ' ' + e.key + ' ' + libGet(e.key)).toLowerCase().includes(q));
+  let h = '', grp = null;
+  for (const e of ents){
+    if (e.grp!==grp){ grp = e.grp; h += `<div class="libgrp">${esc(grp)}</div>` + (grp.startsWith('Surgery') ? '<p class="libnote">{p} is replaced by the procedure as written in the note, e.g. "right tympanoplasty".</p>' : ''); }
+    const t = libGet(e.key), rows = Math.min(12, Math.max(2, Math.ceil(t.length / 135) + 1));
+    h += `<div class="libitem" data-libitem="${esc(e.key)}"><div class="libtitle">${esc(e.title)}<span class="k">${esc(e.key)}</span>${libBadges(e.key)}</div>` +
+      `<textarea class="in" rows="${rows}" data-lib="${esc(e.key)}">${esc(t)}</textarea></div>`;
+  }
+  $('#libbody').innerHTML = h || '<div class="libempty">Nothing matches.</div>';
+  renderLibStatus();
+}
+function libBadges(k){
+  const t = libGet(k), orig = ORIGINAL(k);
+  return (t!==libSaved[k] ? '<span class="badge">Unsaved</span>' : '') + (orig!=null && t!==orig ? `<span class="badge mine">Edited</span><button class="mini" data-librestore="${esc(k)}">Restore original</button>` : '');
+}
+function openLib(gh){ $('#lib').hidden = false; libMsg = ''; renderLibGH(gh); renderLib(); }
+function closeLib(){ $('#lib').hidden = true; render(); }
+// the library key a diagnosis uses (its type's own paragraph if it has one)
+function discKey(it){
+  if (it.custom || !def(it)) return null;
+  for (const F of def(it).f || []) for (const o of F.opts.filter(o=>it.f[F.key]?.includes(o.id))) if (DISC[`${it.id}:${o.id}`]){ const k = `${it.id}:${o.id}`; return LIB_ALIAS[k] || k; }
+  return it.id;
+}
+
+// ---------- Discussion Library events ----------
+$('#libBtn').onclick = ()=>openLib(false);
+$('#libClose').onclick = closeLib;
+$('#lib').addEventListener('mousedown', e=>{ if (e.target.id==='lib') closeLib(); });
+document.addEventListener('keydown', e=>{ if (e.key==='Escape' && !$('#lib').hidden) closeLib(); });
+$('#libq').addEventListener('input', renderLib);
+$('#libSave').onclick = libSaveNow;
+document.addEventListener('input', e=>{ const k = e.target.dataset?.lib; if (!k) return;
+  libSet(k, e.target.value); libMsg = '';
+  const tt = e.target.closest('.libitem').querySelector('.libtitle'); tt.querySelectorAll('.badge,[data-librestore]').forEach(x=>x.remove()); tt.insertAdjacentHTML('beforeend', libBadges(k));
+  renderLibStatus(); renderOut(); });
+document.addEventListener('click', async e=>{
+  const t = e.target;
+  if (t.dataset?.librestore){ const k = t.dataset.librestore; libSet(k, ORIGINAL(k)); libMsg = ''; return renderLib(); }
+  if (t.id==='ghForget'){ ghToken = ''; try { localStorage.removeItem(LIB_TOKEN_KEY); } catch(_){}; libMsg = 'Token removed from this computer'; renderLibGH(true); return renderLibStatus(); }
+  if (t.id==='ghConnect'){ const v = $('#ghTok').value.trim(); if (!v) return;
+    ghToken = v; libMsg = 'Checking token…'; renderLibStatus();
+    let ok = false; try { ok = (await gh('GET', '')).ok; } catch(_){}
+    if (!ok){ ghToken = ''; libMsg = 'GitHub did not accept that token for the ent repository'; return renderLibStatus(); }
+    if ($('#ghRemember').checked) try { localStorage.setItem(LIB_TOKEN_KEY, v); } catch(_){}
+    libMsg = 'Connected'; renderLibGH(false); renderLibStatus();
+    if (libUnsaved().length) libSaveNow();
+    return; }
+  // From a patient's card: make this patient's edited paragraph the standard one
+  const sv = t.closest?.('[data-libfrom]')?.dataset.libfrom; if (!sv) return;
+  const [u, kind, pid] = sv.split('|'), it = byUid(u);
+  if (kind==='disc'){ const k = discKey(it); if (!k || it.disc.text==null) return; libSet(k, it.disc.text.trim()); it.disc.text = null; it.disc.edit = false; }
+  else { const P = planItems(it).find(p=>p.id===pid), s = it.plan[pid]; if (!P?.rbaKey || s?.rbaText==null) return;
+    RBA[P.rbaKey] = s.rbaText.trim().split(procName(it, P, true)).join('{p}'); s.rbaText = null; s.rbaEdit = false; }
+  render();
+  if (ghToken){ await libSaveNow(); } else openLib(true);
+});
 render();
+SHIPPED = libAll(); libSaved = libAll(); renderLibStatus(); libLoad();
 
 
 live = true; FIND = {presenting:[], hpi:[], exam:[], proc:[]}; render();
