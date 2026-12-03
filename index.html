@@ -4052,7 +4052,16 @@ const ENT = (label, types, sites, o={}) => ({id:'ent', kind:'entries', label, ty
 
 const SIDE3 = [['R','Right'],['L','Left'],['B','Bilateral']];
 const sideTxt = (s, r, l, b) => s==='R' ? r : s==='L' ? l : s==='B' ? b : '';
-const causeTxt = (sel, opts) => sel?.length ? ' due to ' + listJoin(opts.filter(o=>sel.includes(o[0])).map(o=>o[2])) : '';
+const causeTxt = (sel, opts, over={}) => sel?.length ? ' due to ' + listJoin(opts.filter(o=>sel.includes(o[0])).map(o=>over[o[0]] || o[2])) : '';
+// Secretions are described once, by their type: a cause of "secretions" uses the type chosen on the secretions row
+// ("narrowing due to septal deviation and clear mucoid secretions"), and that row then adds nothing more to the sentence.
+const secDesc = (ctx, lineId, compId='sec') => { const c = COMPREG_SEC[lineId], id = S.comps[`${ctx.prefix}${lineId}.${compId}`]?.sel?.[0];
+  const x = c?.chips.find(x=>x.id===id); return x && typeof x.np==='string' ? x.np : ''; };
+const secCause = (ctx, lineId) => { const d = secDesc(ctx, lineId); return d ? {sec: d} : {}; };
+const NV_WHY = [['polyps','Polyps','obstructing polyps'],['edema','Mucosal edema','mucosal edema'],['dev','Septal deviation','septal deviation'],['spur','Septal spur','a septal spur'],
+  ['ith','IT hypertrophy','inferior turbinate hypertrophy'],['mass','Mass','a mass'],['sec','Secretions','secretions'],['crust','Crusting','crusting'],['tol','Tolerance','limited patient tolerance']];
+const NV_SUB = {key:'nvwhy', label:'not visualized due to', multi:1, opts:NV_WHY, when: sel=>sel.includes('nv')};
+const nvSent = (what, s, ctx) => `The ${what} could not be visualized${causeTxt(s.nvwhy, NV_WHY, secCause(ctx, 'n3'))}.`;
 const drainNP = s => `${s.char ? s.char+' ' : ''}drainage`;
 const DRAIN_SUB = {key:'char', label:'drainage', opts:[['purulent','Purulent'],['mucoid','Mucoid'],['clear','Clear']], when: sel=>sel.includes('dr')};
 
@@ -4094,7 +4103,7 @@ const LAR_SECTIONS = [
     {id:'nc3', normal:'No obstruction.', items:['obs'],
       comps:[{id:'obs', label:'Obstruction', kind:'pick', single:1, chips:[ch('partial','Partial'), ch('complete','Complete')],
         subs:[{key:'cause', label:'due to', multi:1, opts:LAR_OBS}],
-        np:(sel, s)=>[{t:`${sel[0]} obstruction${causeTxt(s.cause, LAR_OBS)}`}], kills:()=>['obs']}]},
+        np:(sel, s, ctx)=>[{t:`${sel[0]} obstruction${causeTxt(s.cause, LAR_OBS, secCause(ctx, 'nc1'))}`}], kills:()=>['obs']}]},
     {id:'nc4', normal:'No masses/lesions in the fossa of Rosenmuller or elsewhere in the nasopharynx, adenoid pad minimal with no obstruction, Eustachian tube patent.', items:['npm','ad','et'],
       comps:[ENT('Nasopharynx', NP_TYPES, NP_SITES, {lk:['npm'], la:['npmo']}), ADENOID(()=>['ad']), ET_COMP(true)],
       rest:a=>joinRest([a.has('npm') && 'no masses/lesions in the fossa of Rosenmuller or elsewhere in the nasopharynx', a.has('npmo') && 'no other masses/lesions in the nasopharynx',
@@ -4181,9 +4190,14 @@ const NE_LINES = [
     comps:[
       {id:'pat', label:'Patency', kind:'pick', single:1, chips:[ch('nar','Narrowed'), ch('partial','Partial obstruction'), ch('complete','Complete obstruction')],
         subs:[{key:'cause', label:'due to', multi:1, opts:NE_OBS}],
-        np:(sel, s)=>[{t:`${sel[0]==='nar' ? 'narrowing' : sel[0]+' obstruction'}${causeTxt(s.cause, NE_OBS)}`}], kills:()=>['pat']},
-      {id:'sec', label:'Secretions', kind:'pick', single:1, chips:[ch('thick','Thick mucoid','thick mucoid secretions',['sec'],1), ch('pur','Purulent','purulent secretions',['sec'],1),
-        ch('clear','Copious clear','copious clear secretions',['sec'],1), ch('blood','Bloody','bloody secretions',['sec'],1), ch('crust','Crusting','crusting',['sec'])]},
+        np:(sel, s, ctx)=>{ const d = secDesc(ctx, 'n3'), asCause = (s.cause || []).includes('sec');
+          return [{t:`${sel[0]==='nar' ? 'narrowing' : sel[0]+' obstruction'}${causeTxt(s.cause, NE_OBS, secCause(ctx, 'n3'))}${d && !asCause ? `, with ${d}` : ''}`}]; },
+        kills:(sel, s)=>['pat', ...((s.cause || []).includes('sec') ? ['sec'] : [])]},
+      {id:'sec', label:'Secretions', kind:'pick', single:1, chips:[ch('mucoid','Clear mucoid','clear mucoid secretions',['sec'],1), ch('watery','Clear watery','clear watery secretions',['sec'],1),
+        ch('pur','Purulent','purulent secretions',['sec'],1), ch('blood','Bloody','bloody secretions',['sec'],1), ch('crust','Crusting','crusting',['sec'])],
+        np:(ids, sub, ctx)=>{ if (S.comps[`${ctx.prefix}n3.pat`]?.sel?.length) return [];   // already named in the narrowing phrase
+
+          return COMPREG_SEC.n3.chips.filter(x=>ids.includes(x.id)).map(x=>({t:x.np, pl:x.pl})); }},
     ],
     rest:a=>joinRest([a.has('sec') && 'only minimal clear secretions', a.has('pat') && 'the airway is patent'])},
   {id:'n4', label:'Middle meatus', normal:'Middle turbinate normal in size without edema or erythema; meatus without obstruction, drainage or polyp.', items:['mts','mte','mtr','mo','md','mp'],
@@ -4198,16 +4212,18 @@ const NE_LINES = [
           if (inf.length) o.push({t:`middle turbinate ${listJoin(inf)}`});
           return o; },
         kills:sel=>[sel.includes('cb') && 'mts', sel.includes('hyp') && 'mts', sel.includes('ede') && 'mte', sel.includes('ery') && 'mtr'].filter(Boolean)},
-      {id:'me', label:'Meatus', kind:'pick', chips:[ch('obs','Obstruction','meatal obstruction',['mo']), ch('dr','Drainage',drainNP,['md']), ch('pol','Polyps','polyps',['mp'],1), ch('ede','Edema','meatal edema')],
-        subs:[DRAIN_SUB]},
+      {id:'me', label:'Meatus', kind:'pick', chips:[ch('obs','Obstruction','meatal obstruction',['mo']), ch('dr','Drainage',drainNP,['md']), ch('pol','Polyps','polyps',['mp'],1), ch('ede','Edema','meatal edema'),
+          ch('nv','Not visualized',false,['mo','md','mp'])],
+        subs:[DRAIN_SUB, NV_SUB], sents:(ids, s, ctx)=> ids.includes('nv') ? [nvSent('middle meatus', s, ctx)] : []},
     ],
     rest:a=>{ const inf=[['mte','edema'],['mtr','erythema']].filter(([k])=>a.has(k)).map(x=>x[1]);
       const mt = a.has('mts') ? `the middle turbinate is normal in size${inf.length ? ' without '+orJoin(inf) : ''}` : inf.length ? `no middle turbinate ${orJoin(inf)}` : '';
       const me = [['mo','obstruction'],['md','drainage'],['mp','polyp']].filter(([k])=>a.has(k)).map(x=>x[1]);
       return joinRest([mt, me.length && `the meatus is without ${orJoin(me)}`]); }},
   {id:'n5', label:'Sphenoethmoidal recess', normal:'Patent without obstruction, drainage or polyp.', items:['so','sd','sp'],
-    comps:[{id:'ser', label:'Recess', kind:'pick', chips:[ch('obs','Obstruction','obstruction',['so']), ch('dr','Drainage',drainNP,['sd']), ch('pol','Polyps','polyps',['sp'],1), ch('ede','Edema','edema')],
-      subs:[DRAIN_SUB]}],
+    comps:[{id:'ser', label:'Recess', kind:'pick', chips:[ch('obs','Obstruction','obstruction',['so']), ch('dr','Drainage',drainNP,['sd']), ch('pol','Polyps','polyps',['sp'],1), ch('ede','Edema','edema'),
+        ch('nv','Not visualized',false,['so','sd','sp'])],
+      subs:[DRAIN_SUB, NV_SUB], sents:(ids, s, ctx)=> ids.includes('nv') ? [nvSent('sphenoethmoidal recess', s, ctx)] : []}],
     rest:a=>{ const r=[['so','obstruction'],['sd','drainage'],['sp','polyp']].filter(([k])=>a.has(k)).map(x=>x[1]);
       if (!r.length) return ''; return a.has('so') ? `it is patent without ${orJoin(r)}` : `no ${orJoin(r)}`; }},
   {id:'n6', label:'Nasopharynx', normal:'No masses/lesions, no obstruction, Eustachian tube patent.', items:['npm','npo','et'],
@@ -4217,6 +4233,8 @@ const NE_LINES = [
   {id:'n7', label:'Polyp Grade', kind:'grade'},
 ];
 // Nasal Polyp Score (0–4 per side) definitions, shown as tooltips
+const COMPREG_SEC = {n3: NE_LINES.find(l=>l.id==='n3').comps.find(c=>c.id==='sec'),
+  nc1: LAR_SECTIONS[0].lines.find(l=>l.id==='nc1').comps.find(c=>c.id==='sec')};
 const NPS = {'0':'No polyps', '1':'Small polyps in the middle meatus, not reaching below the inferior border of the middle turbinate',
   '2':'Polyps reaching below the inferior border of the middle turbinate', '3':'Large polyps reaching the lower border of the inferior turbinate, or polyps medial to the middle turbinate',
   '4':'Large polyps causing complete obstruction of the inferior nasal cavity'};
@@ -4615,7 +4633,7 @@ function compEval(c, cs, ctx){
     return {nps:[{t: c.num==='sing' ? `${aAn(words)} ${words} ${c.noun}` : `${words} ${c.noun}`, pl: c.num==='pl'}], kills: chips.flatMap(x=>x.kills)};
   }
   const nps = c.np ? c.np(ids, sub, ctx) : chips.filter(x=>x.np!==false).map(x=>({t: typeof x.np==='function' ? x.np(sub) : (x.np || x.label.toLowerCase()), pl:x.pl}));
-  return {nps, kills: c.kills ? c.kills(ids, sub) : chips.flatMap(x=>x.kills||[]), sents: c.sents ? c.sents(ids, sub) : []};
+  return {nps, kills: c.kills ? c.kills(ids, sub) : chips.flatMap(x=>x.kills||[]), sents: c.sents ? c.sents(ids, sub, ctx) : []};
 }
 
 // One template sentence → {t, abn}
@@ -4641,6 +4659,7 @@ function lineOut(line, prefix){
   const parts = [];
   const lead = line.lead || `There ${line.past ? (nps[0]?.pl ? 'were' : 'was') : (nps[0]?.pl ? 'are' : 'is')}`;
   if (nps.length) parts.push(`${lead} ${joinNP(nps.map(n=>n.t))}${rem ? ', but '+rem : ''}.`);
+  else if (rem && sents.length) parts.push(capF(rem) + '.');
   parts.push(...sents);
   return {t: parts.join(' '), abn:true};
 }
@@ -4656,7 +4675,7 @@ function buildNote(){
     if (out.length) L();
     if (GP[pid]){ gpNote(pid, L); continue; }
     const P = PROCS[pid], st = S[pid];
-    L({t:'Procedure:', b:1}, ' '+P.title);
+    L({t:'Procedure:', b:1}, ' ' + (pid==='ne' ? `${st.R && st.L ? 'Bilateral' : st.R ? 'Right' : st.L ? 'Left' : '***'} ` : '') + P.title);
     L({t:'Indication:', b:1}, ' '+(st.ind.trim() || '***'));
     L({t:'Consent:', b:1}, ' '+P.consent);
     L({t:'Anesthesia & Preparation:', b:1}, ' '+P.anes[st.anes]);
@@ -4689,7 +4708,7 @@ function buildNote(){
 }
 function gpNote(pid, L){
   const P = GP[pid], st = S[pid], ctx = gctx(pid), V = P.variant?.opts.find(o=>o[0]===st.variant);
-  L({t:'Procedure:', b:1}, ' ' + (V ? V[2] : P.title));
+  L({t:'Procedure:', b:1}, ' ' + (P.sided ? `${st.side ? capF(SW[st.side]) : '***'} ` : '') + (V ? V[2] : P.title));   // "Right Intratympanic Injection (CPT 69801)"
   L({t:'Indication:', b:1}, ' ' + (st.ind.trim() || '***'));
   L({t:'Consent:', b:1}, ' ' + (typeof P.consent==='function' ? P.consent(ctx) : P.consent));
   if (P.anes) L({t:'Anesthesia & Preparation:', b:1}, ' ' + (P.anes.opts.find(o=>o[0]===st.anes)?.[2] || '***'));
